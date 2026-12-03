@@ -7,3 +7,5 @@
     at async C:\Users\DINURI\OneDrive\Desktop\Health Management  System\backend\src\controllers\auth.controller.js:4:58
 2026-12-02T04:06:05.713Z [INFO] PostgreSQL connected
 2026-12-02T04:06:05.717Z [INFO] HMS API listening on http://localhost:5000
+2026-12-03T05:49:58.948Z [INFO] PostgreSQL connected
+2026-12-03T05:49:58.956Z [INFO] HMS API listening on http://localhost:5000
