@@ -1,0 +1,9 @@
+2026-12-01T07:55:22.478Z [INFO] PostgreSQL connected
+2026-12-01T07:55:22.486Z [INFO] HMS API listening on http://localhost:5000
+2026-12-02T03:59:14.035Z [ERROR] POST /api/auth/login -> error: relation "users" does not exist
+    at C:\Users\DINURI\OneDrive\Desktop\Health Management  System\backend\node_modules\pg-pool\index.js:45:11
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async exports.login (C:\Users\DINURI\OneDrive\Desktop\Health Management  System\backend\src\services\auth.service.js:12:20)
+    at async C:\Users\DINURI\OneDrive\Desktop\Health Management  System\backend\src\controllers\auth.controller.js:4:58
+2026-12-02T04:06:05.713Z [INFO] PostgreSQL connected
+2026-12-02T04:06:05.717Z [INFO] HMS API listening on http://localhost:5000
