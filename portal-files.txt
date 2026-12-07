@@ -1,0 +1,1253 @@
+=== backend/src/config/roles.js
+--- FIND
+  ACCOUNTANT: "Accountant",
+--- REPLACE
+  ACCOUNTANT: "Accountant",
+  PATIENT: "Patient",
+
+=== backend/src/models/Patient.js
+--- FIND
+"emergency_contact_phone",
+--- REPLACE
+"emergency_contact_phone", "user_id",
+
+=== backend/src/models/index.js
+--- FIND
+  AuditLog: require("./AuditLog"),
+--- REPLACE
+  AuditLog: require("./AuditLog"),
+  PatientMessage: require("./PatientMessage"),
+
+=== backend/src/services/auth.service.js
+--- FIND
+exports.login = async (username, password, ip) => {
+--- REPLACE
+exports.login = async (username, password, ip, mode = "staff") => {
+--- FIND
+  await db.query("UPDATE users SET last_login = NOW() WHERE id = $1", [u.id]);
+--- REPLACE
+  const isPatient = u.role === "Patient";
+  if (mode === "staff" && isPatient)
+    throw httpError(403, "This login is for hospital staff. Patients, please use the patient portal.");
+  if (mode === "portal" && !isPatient)
+    throw httpError(403, "Staff accounts cannot sign in here. Please use the staff login.");
+  await db.query("UPDATE users SET last_login = NOW() WHERE id = $1", [u.id]);
+
+=== backend/src/controllers/auth.controller.js
+--- FIND
+svc.login(req.body.username, req.body.password, req.ip)
+--- REPLACE
+svc.login(req.body.username, req.body.password, req.ip, "staff")
+
+=== backend/src/validators/auth.validator.js
+--- APPEND
+exports.strongPw = strongPw;
+
+=== backend/src/services/user.service.js
+--- FIND
+JOIN roles r ON r.id = u.role_id ORDER BY u.id`
+--- REPLACE
+JOIN roles r ON r.id = u.role_id WHERE r.name <> 'Patient' ORDER BY u.id`
+--- FIND
+exports.roles = async () => (await db.query("SELECT * FROM roles ORDER BY id")).rows;
+--- REPLACE
+exports.roles = async () => (await db.query("SELECT * FROM roles WHERE name <> 'Patient' ORDER BY id")).rows;
+--- FIND
+  const role = await db.query("SELECT id FROM roles WHERE id = $1", [role_id]);
+--- REPLACE
+  const role = await db.query("SELECT id FROM roles WHERE id = $1 AND name <> 'Patient'", [role_id]);
+
+=== backend/src/services/patient.service.js
+--- FIND
+exports.create = async (data) => Patient.create({ ...data, patient_no: await ids.patientNo() });
+--- REPLACE
+exports.create = async (data) => {
+  delete data.user_id;
+  return Patient.create({ ...data, patient_no: await ids.patientNo() });
+};
+--- FIND
+  delete data.patient_no;
+  const p = await Patient.update(id, data);
+--- REPLACE
+  delete data.patient_no;
+  delete data.user_id;
+  const p = await Patient.update(id, data);
+
+=== backend/src/services/appointment.service.js
+--- FIND
+  p.full_name AS patient_name, p.patient_no, d.full_name AS doctor_name
+  FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id`;
+--- REPLACE
+  p.full_name AS patient_name, p.patient_no, d.full_name AS doctor_name,
+  COALESCE(cr.name = 'Patient', FALSE) AS booked_online
+  FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id
+  LEFT JOIN users cu ON cu.id = a.created_by LEFT JOIN roles cr ON cr.id = cu.role_id`;
+
+=== backend/src/services/dashboard.service.js
+--- FIND
+outstanding, todayList, week] =
+--- REPLACE
+outstanding, todayList, week, newMessages, onlineToday] =
+--- FIND
+LEFT JOIN payments p ON p.paid_at::date = d::date GROUP BY d ORDER BY d`),
+    ]);
+--- REPLACE
+LEFT JOIN payments p ON p.paid_at::date = d::date GROUP BY d ORDER BY d`),
+      one("SELECT COUNT(*) AS n FROM patient_messages WHERE status = 'New'"),
+      one(`SELECT COUNT(*) AS n FROM appointments a JOIN users u ON u.id = a.created_by JOIN roles r ON r.id = u.role_id
+           WHERE r.name = 'Patient' AND a.created_at::date = CURRENT_DATE`),
+    ]);
+--- FIND
+    revenue_last_7_days: week.rows,
+--- REPLACE
+    revenue_last_7_days: week.rows,
+    new_patient_messages: newMessages.n,
+    online_bookings_today: onlineToday.n,
+
+=== backend/src/routes/index.js
+--- FIND
+const audit = require("../middleware/audit.middleware");
+--- REPLACE
+const audit = require("../middleware/audit.middleware");
+const { blockPatients } = require("../middleware/portal.middleware");
+--- FIND
+const protect = [auth, session, audit];
+--- REPLACE
+const protect = [auth, session, blockPatients, audit]; // staff routes: patient accounts are refused
+--- FIND
+router.use("/auth", require("./auth.routes"));
+--- REPLACE
+router.use("/auth", require("./auth.routes"));
+router.use("/portal", require("./portal.routes")); // patient portal (has its own guards)
+--- FIND
+router.use("/reports", protect, require("./report.routes"));
+--- REPLACE
+router.use("/reports", protect, require("./report.routes"));
+router.use("/messages", protect, require("./message.routes"));
+
+=== frontend/src/utils/constants.js
+--- FIND
+LAB: "LabStaff", PHARMACIST: "Pharmacist", ACCOUNTANT: "Accountant",
+--- REPLACE
+LAB: "LabStaff", PHARMACIST: "Pharmacist", ACCOUNTANT: "Accountant", PATIENT: "Patient",
+--- FIND
+  users: [],
+--- REPLACE
+  users: [],
+  messages: [R.RECEPTIONIST],
+--- FIND
+    { to: "/admissions", label: "Admissions", access: "admissions" },
+--- REPLACE
+    { to: "/admissions", label: "Admissions", access: "admissions" },
+    { to: "/messages", label: "Patient messages", access: "messages" },
+
+=== frontend/src/services/api.js
+--- FIND
+      if (window.location.pathname !== "/login") window.location.href = "/login";
+--- REPLACE
+      const portal = window.location.pathname.startsWith("/portal");
+      const target = portal ? "/portal/login" : "/login";
+      if (window.location.pathname !== target) window.location.href = target;
+
+=== frontend/src/services/authService.js
+--- FIND
+export const logout
+--- REPLACE
+export const portalLogin = (username, password) => post("/portal/login", { username, password });
+export const logout
+
+=== frontend/src/context/AuthContext.jsx
+--- FIND
+  const login = async (username, password) => {
+    const res = await authService.login(username, password);
+--- REPLACE
+  const login = async (username, password, portal = false) => {
+    const res = portal ? await authService.portalLogin(username, password) : await authService.login(username, password);
+
+=== frontend/src/routes/ProtectedRoute.jsx
+--- FIND
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+--- REPLACE
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
+  if (user.role === "Patient") return <Navigate to="/portal" replace />;
+
+=== frontend/src/pages/auth/LoginPage.jsx
+--- FIND
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
+--- REPLACE
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+--- FIND
+          <Button type="submit" loading={busy}>Sign in</Button>
+--- REPLACE
+          <Button type="submit" loading={busy}>Sign in</Button>
+          <p>Are you a patient? <Link to="/portal/login">Open the patient portal</Link></p>
+--- FIND
+<h2>Sign in</h2>
+--- REPLACE
+<h2>Staff sign in</h2>
+--- FIND
+<p>Use the account created by your administrator.</p>
+--- REPLACE
+<p>For hospital staff. Use the account created by your administrator.</p>
+
+=== frontend/src/pages/appointments/AppointmentListPage.jsx
+--- FIND
+    { header: "Patient", render: (r) => <Link to={`/patients/${r.patient_id}`}>{r.patient_name}</Link> },
+--- REPLACE
+    { header: "Patient", render: (r) => <span><Link to={`/patients/${r.patient_id}`}>{r.patient_name}</Link>{r.booked_online && <> <span className="badge badge-online">Online</span></>}</span> },
+
+=== frontend/src/pages/dashboard/DashboardPage.jsx
+--- FIND
+        <StatCard value={alertTotal} label="Pharmacy alerts" tone={alertTotal ? "danger" : ""} />
+--- REPLACE
+        <StatCard value={alertTotal} label="Pharmacy alerts" tone={alertTotal ? "danger" : ""} />
+        <StatCard value={d.online_bookings_today} label="Booked online today" />
+        <StatCard value={d.new_patient_messages} label="Unanswered patient messages" tone={d.new_patient_messages ? "warn" : ""} />
+--- FIND
+      {alertTotal > 0 && (
+--- REPLACE
+      {d.new_patient_messages > 0 && hasRole(ACCESS.messages) && (
+        <section className="card">
+          <div className="card-head"><h2>Patient messages</h2><Link to="/messages">Open</Link></div>
+          <p style={{ margin: 0 }}>{d.new_patient_messages} patient message(s) are waiting for a reply.</p>
+        </section>
+      )}
+
+      {alertTotal > 0 && (
+
+=== frontend/src/routes/AppRoutes.jsx
+--- FIND
+import NotFoundPage from "../pages/NotFoundPage.jsx";
+--- REPLACE
+import MessagesPage from "../pages/messages/MessagesPage.jsx";
+import NotFoundPage from "../pages/NotFoundPage.jsx";
+import PortalRoute from "./PortalRoute.jsx";
+import PortalLayout from "../components/layout/PortalLayout.jsx";
+import PortalLoginPage from "../pages/portal/PortalLoginPage.jsx";
+import PortalRegisterPage from "../pages/portal/PortalRegisterPage.jsx";
+import PortalAppointmentsPage from "../pages/portal/PortalAppointmentsPage.jsx";
+import PortalBookPage from "../pages/portal/PortalBookPage.jsx";
+import PortalRecordsPage from "../pages/portal/PortalRecordsPage.jsx";
+import PortalBillsPage from "../pages/portal/PortalBillsPage.jsx";
+import PortalMessagesPage from "../pages/portal/PortalMessagesPage.jsx";
+import PortalProfilePage from "../pages/portal/PortalProfilePage.jsx";
+--- FIND
+      <Route path="/login" element={<LoginPage />} />
+--- REPLACE
+      <Route path="/login" element={<LoginPage />} />
+
+      {/* patient portal: separate sign-in, separate pages, patient accounts only */}
+      <Route path="/portal/login" element={<PortalLoginPage />} />
+      <Route path="/portal/register" element={<PortalRegisterPage />} />
+      <Route path="/portal" element={<PortalRoute><PortalLayout /></PortalRoute>}>
+        <Route index element={<PortalAppointmentsPage />} />
+        <Route path="book" element={<PortalBookPage />} />
+        <Route path="records" element={<PortalRecordsPage />} />
+        <Route path="bills" element={<PortalBillsPage />} />
+        <Route path="messages" element={<PortalMessagesPage />} />
+        <Route path="profile" element={<PortalProfilePage />} />
+        <Route path="*" element={<Navigate to="/portal" replace />} />
+      </Route>
+
+--- FIND
+        <Route path="admissions" element={guarded("admissions", <AdmissionsPage />)} />
+--- REPLACE
+        <Route path="admissions" element={guarded("admissions", <AdmissionsPage />)} />
+        <Route path="messages" element={guarded("messages", <MessagesPage />)} />
+
+=== frontend/src/styles/global.css
+--- APPEND
+
+/* ---------- patient portal ---------- */
+.badge-online { background: var(--info-soft); color: var(--info); }
+.ok-box { border-left: 4px solid var(--ok); background: var(--ok-soft); padding: 10px 14px; border-radius: var(--radius); }
+.reply-box { margin-top: 12px; padding: 10px 14px; background: var(--accent-soft); border-radius: var(--radius); }
+.portal { min-height: 100vh; display: flex; flex-direction: column; background: #f5f8f7; }
+.portal-top { display: flex; align-items: center; gap: 24px; padding: 10px 28px; background: #fff; border-bottom: 3px solid var(--accent); flex-wrap: wrap; }
+.portal-brand { display: flex; align-items: center; gap: 10px; color: var(--accent-dark); }
+.portal-brand .brand-mark { background: var(--accent); }
+.portal-brand .brand-mark::before, .portal-brand .brand-mark::after { background: #fff; }
+.portal-top nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.portal-link { padding: 7px 12px; border-radius: var(--radius); color: var(--ink); text-decoration: none; }
+.portal-link:hover { background: var(--accent-soft); }
+.portal-link.active { background: var(--accent); color: #fff; font-weight: 600; }
+.portal-user { display: flex; align-items: center; gap: 12px; }
+.portal-main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 24px 20px 40px; }
+.portal-auth { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: linear-gradient(160deg, #dcf0ed 0%, #f5f8f7 55%); }
+.portal-card { width: 100%; max-width: 400px; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 28px; display: grid; gap: 14px; box-shadow: 0 10px 30px rgba(16,48,47,.08); }
+.portal-card.wide { max-width: 680px; }
+=== NEW database/portal_migration.sql
+-- Patient portal (run once on an existing hms_db)
+
+-- 1. New role for patient logins
+INSERT INTO roles (name) VALUES ('Patient') ON CONFLICT (name) DO NOTHING;
+
+-- 2. Link a patient file to the patient's own login
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS user_id INT UNIQUE REFERENCES users(id) ON DELETE SET NULL;
+
+-- 3. Messages sent by patients to the hospital (staff reply from the admin side)
+CREATE TABLE IF NOT EXISTS patient_messages (
+  id SERIAL PRIMARY KEY,
+  patient_id INT NOT NULL REFERENCES patients(id) ON DELETE CASCADE,
+  subject VARCHAR(150) NOT NULL,
+  message TEXT NOT NULL,
+  status VARCHAR(10) NOT NULL DEFAULT 'New' CHECK (status IN ('New','Replied','Closed')),
+  reply TEXT,
+  replied_by INT REFERENCES users(id),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  replied_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS idx_messages_status ON patient_messages (status);
+CREATE INDEX IF NOT EXISTS idx_messages_patient ON patient_messages (patient_id);
+
+=== NEW backend/src/models/PatientMessage.js
+const BaseModel = require("./BaseModel");
+
+module.exports = new BaseModel("patient_messages", [
+  "patient_id", "subject", "message", "status", "reply", "replied_by", "replied_at",
+]);
+
+=== NEW backend/src/middleware/portal.middleware.js
+const db = require("../config/db");
+const { fail } = require("../utils/apiResponse");
+const { ROLES } = require("../config/roles");
+
+// Staff API: patient accounts are never allowed in
+exports.blockPatients = (req, res, next) => {
+  if (req.user && req.user.role === ROLES.PATIENT) {
+    return fail(res, "Patient accounts cannot use the staff system", 403);
+  }
+  next();
+};
+
+// Portal API: only patient accounts, and only with their own linked patient file
+exports.patientOnly = async (req, res, next) => {
+  try {
+    if (!req.user || req.user.role !== ROLES.PATIENT) return fail(res, "This area is for patient accounts only", 403);
+    const r = await db.query("SELECT id FROM patients WHERE user_id = $1", [req.user.id]);
+    if (!r.rows[0]) return fail(res, "No patient file is linked to this account", 403);
+    req.patientId = r.rows[0].id;
+    next();
+  } catch (err) {
+    next(err);
+  }
+};
+
+=== NEW backend/src/validators/portal.validator.js
+const { body } = require("express-validator");
+const { strongPw } = require("./auth.validator");
+
+const phone = (f, required) => {
+  const chain = body(f);
+  return (required ? chain : chain.optional({ checkFalsy: true }))
+    .matches(/^[0-9+\-\s]{7,20}$/).withMessage(`Enter a valid ${f.replace(/_/g, " ")}`);
+};
+
+exports.register = [
+  body("full_name").trim().isLength({ min: 2, max: 100 }).withMessage("Full name is required"),
+  body("date_of_birth").isISO8601({ strict: true }).withMessage("Enter a valid date of birth")
+    .custom((v) => v <= new Date().toISOString().slice(0, 10)).withMessage("Date of birth cannot be in the future"),
+  body("gender").optional({ checkFalsy: true }).isIn(["Male", "Female", "Other"]).withMessage("Invalid gender"),
+  phone("phone", true),
+  body("nic").optional({ checkFalsy: true }).trim().isLength({ max: 20 }).withMessage("NIC is too long"),
+  body("email").trim().toLowerCase().isEmail().withMessage("Enter a valid email address"),
+  body("address").optional({ checkFalsy: true }).trim().isLength({ max: 300 }).withMessage("Address is too long"),
+  strongPw("password"),
+];
+
+exports.login = [
+  body("username").trim().toLowerCase().notEmpty().withMessage("Email is required"),
+  body("password").notEmpty().withMessage("Password is required"),
+];
+
+exports.profile = [
+  phone("phone", false),
+  phone("emergency_contact_phone", false),
+  body("address").optional({ checkFalsy: true }).trim().isLength({ max: 300 }).withMessage("Address is too long"),
+];
+
+exports.book = [
+  body("doctor_id").isInt({ min: 1 }).withMessage("Choose a doctor"),
+  body("appointment_date").matches(/^\d{4}-\d{2}-\d{2}$/).withMessage("Choose a date"),
+  body("appointment_time").matches(/^\d{2}:\d{2}/).withMessage("Choose a time"),
+  body("reason").optional({ checkFalsy: true }).trim().isLength({ max: 500 }).withMessage("Reason is too long"),
+];
+
+exports.message = [
+  body("subject").trim().isLength({ min: 3, max: 150 }).withMessage("Subject must be 3-150 characters"),
+  body("message").trim().isLength({ min: 5, max: 2000 }).withMessage("Message must be 5-2000 characters"),
+];
+
+exports.reply = [body("reply").trim().isLength({ min: 2, max: 2000 }).withMessage("Write a reply")];
+
+=== NEW backend/src/services/portal.service.js
+const bcrypt = require("bcrypt");
+const db = require("../config/db");
+const Patient = require("../models/Patient");
+const PatientMessage = require("../models/PatientMessage");
+const ids = require("../utils/idGenerator");
+const authService = require("./auth.service");
+const appointmentService = require("./appointment.service");
+const doctorService = require("./doctor.service");
+const billingService = require("./billing.service");
+const { httpError } = require("../utils/apiResponse");
+const { isPast } = require("../utils/dateHelper");
+
+// ---- account ----
+// Creates the login (role Patient) and the patient file together, in one transaction
+exports.register = (d) =>
+  db.withTransaction(async (client) => {
+    const role = await client.query("SELECT id FROM roles WHERE name = 'Patient'");
+    if (!role.rows[0]) throw httpError(500, "Patient role is missing. Run database/portal_migration.sql first.");
+    let user;
+    try {
+      user = (await client.query(
+        "INSERT INTO users (username, password_hash, email, role_id) VALUES ($1, $2, $1, $3) RETURNING id",
+        [d.email, await bcrypt.hash(d.password, 10), role.rows[0].id]
+      )).rows[0];
+    } catch (err) {
+      if (err.code === "23505") throw httpError(409, "An account with this email already exists");
+      throw err;
+    }
+    const patientNo = await ids.patientNo(client);
+    await client.query(
+      `INSERT INTO patients (patient_no, full_name, date_of_birth, gender, nic, phone, email, address, user_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [patientNo, d.full_name, d.date_of_birth, d.gender || null, d.nic || null, d.phone, d.email, d.address || null, user.id]
+    );
+    return { patient_no: patientNo };
+  });
+
+exports.login = (username, password, ip) => authService.login(username, password, ip, "portal");
+
+exports.profile = async (patientId) => Patient.findById(patientId);
+
+exports.updateProfile = async (patientId, d) =>
+  Patient.update(patientId, {
+    phone: d.phone, address: d.address,
+    emergency_contact_name: d.emergency_contact_name, emergency_contact_phone: d.emergency_contact_phone,
+  });
+
+// ---- doctors & appointments ----
+exports.doctors = async () =>
+  (await doctorService.list({ status: "Active" })).map((d) => ({
+    id: d.id, full_name: d.full_name, specialization: d.specialization,
+    department_name: d.department_name, consultation_fee: d.consultation_fee,
+  }));
+
+exports.availability = (doctorId, date) => doctorService.availability(doctorId, date);
+
+exports.appointments = async (patientId) =>
+  (await db.query(
+    `SELECT a.id, a.appointment_date, to_char(a.appointment_time,'HH24:MI') AS appointment_time, a.status, a.reason,
+            d.full_name AS doctor_name, d.specialization
+     FROM appointments a JOIN doctors d ON d.id = a.doctor_id
+     WHERE a.patient_id = $1 ORDER BY a.appointment_date DESC, a.appointment_time DESC LIMIT 100`, [patientId])).rows;
+
+exports.book = async (patientId, userId, b) => {
+  const upcoming = await db.query(
+    "SELECT COUNT(*) AS n FROM appointments WHERE patient_id = $1 AND status = 'Scheduled' AND appointment_date >= CURRENT_DATE", [patientId]);
+  if (upcoming.rows[0].n >= 5) throw httpError(400, "You already have 5 upcoming appointments. Cancel one or wait until a visit is done.");
+  const time = String(b.appointment_time).slice(0, 5);
+  const { slots } = await doctorService.availability(b.doctor_id, b.appointment_date);
+  if (!slots.includes(time)) throw httpError(409, "That time is not available. Please choose another slot.");
+  return appointmentService.book(
+    { patient_id: patientId, doctor_id: Number(b.doctor_id), appointment_date: b.appointment_date, appointment_time: time, reason: b.reason },
+    userId
+  );
+};
+
+exports.cancel = async (patientId, id) => {
+  const a = (await db.query("SELECT * FROM appointments WHERE id = $1 AND patient_id = $2", [id, patientId])).rows[0];
+  if (!a) throw httpError(404, "Appointment not found");
+  if (isPast(a.appointment_date, a.appointment_time)) throw httpError(400, "Past appointments cannot be cancelled");
+  return appointmentService.cancel(id);
+};
+
+// ---- health records (read only; internal doctor notes are not shared) ----
+exports.records = async (patientId) => {
+  const recs = (await db.query(
+    `SELECT m.id, m.visit_date, m.diagnosis, m.treatment, d.full_name AS doctor_name
+     FROM medical_records m JOIN doctors d ON d.id = m.doctor_id
+     WHERE m.patient_id = $1 ORDER BY m.visit_date DESC LIMIT 100`, [patientId])).rows;
+  const meds = recs.length
+    ? (await db.query(
+        `SELECT p.medical_record_id, p.status, pi.dosage, pi.frequency, pi.duration_days, pi.quantity, m.name AS medicine_name
+         FROM prescriptions p JOIN prescription_items pi ON pi.prescription_id = p.id JOIN medicines m ON m.id = pi.medicine_id
+         WHERE p.medical_record_id = ANY($1::int[]) AND p.status <> 'Cancelled' ORDER BY pi.id`,
+        [recs.map((r) => r.id)])).rows
+    : [];
+  const labs = (await db.query(
+    `SELECT l.id, t.name AS test_name, l.result, l.result_date FROM lab_requests l JOIN lab_tests t ON t.id = l.test_id
+     WHERE l.patient_id = $1 AND l.status = 'Completed' ORDER BY l.result_date DESC LIMIT 100`, [patientId])).rows;
+  return { records: recs.map((r) => ({ ...r, medicines: meds.filter((m) => m.medical_record_id === r.id) })), labs };
+};
+
+// ---- bills ----
+exports.bills = async (patientId) =>
+  (await db.query(
+    "SELECT id, bill_no, total_amount, paid_amount, status, created_at FROM bills WHERE patient_id = $1 ORDER BY id DESC LIMIT 100", [patientId])).rows;
+
+exports.billForInvoice = async (patientId, id) => {
+  const b = await billingService.get(id);
+  if (b.patient_id !== patientId) throw httpError(404, "Bill not found");
+  return b;
+};
+
+// ---- messages to the hospital ----
+exports.messages = async (patientId) =>
+  (await db.query(
+    "SELECT id, subject, message, status, reply, created_at, replied_at FROM patient_messages WHERE patient_id = $1 ORDER BY id DESC LIMIT 100", [patientId])).rows;
+
+exports.sendMessage = async (patientId, { subject, message }) => {
+  const open = await db.query("SELECT COUNT(*) AS n FROM patient_messages WHERE patient_id = $1 AND status = 'New'", [patientId]);
+  if (open.rows[0].n >= 10) throw httpError(400, "You have 10 messages waiting for a reply. Please wait for the hospital to answer.");
+  return PatientMessage.create({ patient_id: patientId, subject, message, status: "New" });
+};
+
+=== NEW backend/src/services/message.service.js
+const db = require("../config/db");
+const { httpError } = require("../utils/apiResponse");
+
+exports.list = async ({ status }) =>
+  (await db.query(
+    `SELECT m.*, p.full_name AS patient_name, p.patient_no, p.phone, u.username AS replied_by_name
+     FROM patient_messages m JOIN patients p ON p.id = m.patient_id LEFT JOIN users u ON u.id = m.replied_by
+     WHERE ($1::text IS NULL OR m.status = $1)
+     ORDER BY (m.status = 'New') DESC, m.id DESC LIMIT 200`, [status || null])).rows;
+
+exports.reply = async (id, reply, userId) => {
+  const r = await db.query(
+    `UPDATE patient_messages SET reply = $2, status = 'Replied', replied_by = $3, replied_at = NOW()
+     WHERE id = $1 RETURNING *`, [id, reply, userId]);
+  if (!r.rows[0]) throw httpError(404, "Message not found");
+  return r.rows[0];
+};
+
+exports.close = async (id) => {
+  const r = await db.query("UPDATE patient_messages SET status = 'Closed' WHERE id = $1 RETURNING *", [id]);
+  if (!r.rows[0]) throw httpError(404, "Message not found");
+  return r.rows[0];
+};
+
+=== NEW backend/src/controllers/portal.controller.js
+const svc = require("../services/portal.service");
+const pdf = require("../utils/pdfGenerator");
+const { ok, created, asyncHandler, httpError } = require("../utils/apiResponse");
+
+exports.register = asyncHandler(async (req, res) => created(res, await svc.register(req.body), "Registration successful. You can now sign in."));
+exports.login = asyncHandler(async (req, res) => ok(res, await svc.login(req.body.username, req.body.password, req.ip), "Login successful"));
+
+exports.profile = asyncHandler(async (req, res) => ok(res, await svc.profile(req.patientId)));
+exports.updateProfile = asyncHandler(async (req, res) => ok(res, await svc.updateProfile(req.patientId, req.body), "Profile updated"));
+
+exports.doctors = asyncHandler(async (req, res) => ok(res, await svc.doctors()));
+exports.availability = asyncHandler(async (req, res) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(req.query.date || "")) throw httpError(400, "date (YYYY-MM-DD) is required");
+  ok(res, await svc.availability(req.params.id, req.query.date));
+});
+
+exports.appointments = asyncHandler(async (req, res) => ok(res, await svc.appointments(req.patientId)));
+exports.book = asyncHandler(async (req, res) => created(res, await svc.book(req.patientId, req.user.id, req.body), "Appointment booked"));
+exports.cancel = asyncHandler(async (req, res) => ok(res, await svc.cancel(req.patientId, req.params.id), "Appointment cancelled"));
+
+exports.records = asyncHandler(async (req, res) => ok(res, await svc.records(req.patientId)));
+exports.bills = asyncHandler(async (req, res) => ok(res, await svc.bills(req.patientId)));
+exports.invoice = asyncHandler(async (req, res) => {
+  const b = await svc.billForInvoice(req.patientId, req.params.id);
+  pdf.invoicePdf(res, { bill: b, items: b.items, payments: b.payments, patient: b.patient });
+});
+
+exports.messages = asyncHandler(async (req, res) => ok(res, await svc.messages(req.patientId)));
+exports.sendMessage = asyncHandler(async (req, res) => created(res, await svc.sendMessage(req.patientId, req.body), "Message sent to the hospital"));
+
+=== NEW backend/src/controllers/message.controller.js
+const svc = require("../services/message.service");
+const { ok, asyncHandler } = require("../utils/apiResponse");
+
+exports.list = asyncHandler(async (req, res) => ok(res, await svc.list(req.query)));
+exports.reply = asyncHandler(async (req, res) => ok(res, await svc.reply(req.params.id, req.body.reply, req.user.id), "Reply sent"));
+exports.close = asyncHandler(async (req, res) => ok(res, await svc.close(req.params.id), "Message closed"));
+
+=== NEW backend/src/routes/portal.routes.js
+const router = require("express").Router();
+const c = require("../controllers/portal.controller");
+const v = require("../validators/portal.validator");
+const { idParam } = require("../validators/common.validator");
+const validate = require("../middleware/validate.middleware");
+const auth = require("../middleware/auth.middleware");
+const session = require("../middleware/sessionTimeout.middleware");
+const audit = require("../middleware/audit.middleware");
+const { patientOnly } = require("../middleware/portal.middleware");
+
+// public
+router.post("/register", v.register, validate, c.register);
+router.post("/login", v.login, validate, c.login);
+
+// everything below: signed-in PATIENT accounts only, and only their own data
+router.use(auth, session, patientOnly, audit);
+
+router.get("/me", c.profile);
+router.put("/me", v.profile, validate, c.updateProfile);
+
+router.get("/doctors", c.doctors);
+router.get("/doctors/:id/availability", idParam, validate, c.availability);
+
+router.get("/appointments", c.appointments);
+router.post("/appointments", v.book, validate, c.book);
+router.put("/appointments/:id/cancel", idParam, validate, c.cancel);
+
+router.get("/records", c.records);
+router.get("/bills", c.bills);
+router.get("/bills/:id/invoice", idParam, validate, c.invoice);
+
+router.get("/messages", c.messages);
+router.post("/messages", v.message, validate, c.sendMessage);
+
+module.exports = router;
+
+=== NEW backend/src/routes/message.routes.js
+const router = require("express").Router();
+const c = require("../controllers/message.controller");
+const v = require("../validators/portal.validator");
+const { idParam } = require("../validators/common.validator");
+const validate = require("../middleware/validate.middleware");
+const authorize = require("../middleware/role.middleware");
+const { ROLES: R } = require("../config/roles");
+
+router.use(authorize(R.RECEPTIONIST));
+
+router.get("/", c.list);
+router.put("/:id/reply", idParam, v.reply, validate, c.reply);
+router.put("/:id/close", idParam, validate, c.close);
+
+module.exports = router;
+=== NEW frontend/src/services/portalService.js
+import { get, post, put, openPdf } from "./api";
+
+export const register = (body) => post("/portal/register", body);
+export const profile = () => get("/portal/me");
+export const updateProfile = (body) => put("/portal/me", body);
+export const doctors = () => get("/portal/doctors");
+export const availability = (id, date) => get(`/portal/doctors/${id}/availability`, { date });
+export const appointments = () => get("/portal/appointments");
+export const book = (body) => post("/portal/appointments", body);
+export const cancel = (id) => put(`/portal/appointments/${id}/cancel`);
+export const records = () => get("/portal/records");
+export const bills = () => get("/portal/bills");
+export const openInvoice = (id) => openPdf(`/portal/bills/${id}/invoice`);
+export const messages = () => get("/portal/messages");
+export const sendMessage = (body) => post("/portal/messages", body);
+
+=== NEW frontend/src/services/messageService.js
+import { get, put } from "./api";
+
+export const list = (params) => get("/messages", params);
+export const reply = (id, reply) => put(`/messages/${id}/reply`, { reply });
+export const close = (id) => put(`/messages/${id}/close`);
+
+=== NEW frontend/src/routes/PortalRoute.jsx
+import { Navigate, useLocation } from "react-router-dom";
+import useAuth from "../hooks/useAuth.js";
+
+// Only signed-in patient accounts may open the portal
+export default function PortalRoute({ children }) {
+  const { user } = useAuth();
+  const location = useLocation();
+  if (!user) return <Navigate to="/portal/login" state={{ from: location }} replace />;
+  if (user.role !== "Patient") return <Navigate to="/" replace />;
+  return children;
+}
+
+=== NEW frontend/src/components/layout/PortalLayout.jsx
+import { useCallback } from "react";
+import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import useSessionTimeout from "../../hooks/useSessionTimeout.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import Button from "../common/Button.jsx";
+
+const LINKS = [
+  ["/portal", "My appointments", true],
+  ["/portal/book", "Book appointment"],
+  ["/portal/records", "Health records"],
+  ["/portal/bills", "Bills"],
+  ["/portal/messages", "Messages"],
+  ["/portal/profile", "My profile"],
+];
+
+export default function PortalLayout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const toast = useToast();
+
+  const signOut = useCallback(async () => { await logout(); navigate("/portal/login"); }, [logout, navigate]);
+  const onTimeout = useCallback(async () => {
+    await logout();
+    toast.error("You were signed out after 30 minutes of inactivity.");
+    navigate("/portal/login");
+  }, [logout, navigate, toast]);
+  useSessionTimeout(onTimeout, 30);
+
+  return (
+    <div className="portal">
+      <header className="portal-top">
+        <div className="portal-brand"><div className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <nav aria-label="Patient portal">
+          {LINKS.map(([to, label, end]) => (
+            <NavLink key={to} to={to} end={end} className={({ isActive }) => "portal-link" + (isActive ? " active" : "")}>{label}</NavLink>
+          ))}
+        </nav>
+        <div className="portal-user">
+          <span>{user.username}</span>
+          <Button variant="secondary" size="sm" onClick={signOut}>Sign out</Button>
+        </div>
+      </header>
+      <main className="portal-main"><Outlet /></main>
+      <footer className="footer">Hospital Management System &middot; Patient portal</footer>
+    </div>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalLoginPage.jsx
+import { useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Button from "../../components/common/Button.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import { getErrorMessage } from "../../services/api.js";
+
+export default function PortalLoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: location.state?.email || "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to={user.role === "Patient" ? "/portal" : "/"} replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.email.trim() || !form.password) return setError("Enter your email and password");
+    setBusy(true);
+    setError("");
+    try {
+      await login(form.email.trim(), form.password, true);
+      navigate(location.state?.from?.pathname || "/portal", { replace: true });
+    } catch (err) { setError(getErrorMessage(err)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="portal-auth">
+      <form className="portal-card" onSubmit={submit} noValidate>
+        <div className="portal-brand"><div className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <h1>Sign in</h1>
+        <p className="muted" style={{ margin: 0 }}>Book appointments, see your records and message the hospital.</p>
+        {location.state?.registered && <div className="ok-box" role="status">Account created. Please sign in.</div>}
+        {error && <div className="alert-box" role="alert">{error}</div>}
+        <FormField label="Email"><input className="input" type="email" autoFocus autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></FormField>
+        <FormField label="Password"><input className="input" type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></FormField>
+        <Button type="submit" loading={busy}>Sign in</Button>
+        <p style={{ margin: 0 }}>New here? <Link to="/portal/register">Create a patient account</Link></p>
+        <p style={{ margin: 0 }} className="muted">Hospital staff? <Link to="/login">Use the staff login</Link></p>
+      </form>
+    </div>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalRegisterPage.jsx
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Button from "../../components/common/Button.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import * as portalService from "../../services/portalService.js";
+import { getErrorMessage } from "../../services/api.js";
+import { toISODate } from "../../utils/formatDate.js";
+
+const EMPTY = { full_name: "", date_of_birth: "", gender: "", phone: "", nic: "", email: "", address: "", password: "", confirm: "" };
+
+export default function PortalRegisterPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [v, setV] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
+
+  if (user) return <Navigate to={user.role === "Patient" ? "/portal" : "/"} replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const err = {};
+    if (v.full_name.trim().length < 2) err.full_name = "Enter your full name";
+    if (!v.date_of_birth) err.date_of_birth = "Enter your date of birth";
+    else if (v.date_of_birth > toISODate()) err.date_of_birth = "Date of birth cannot be in the future";
+    if (!/^[0-9+\-\s]{7,20}$/.test(v.phone)) err.phone = "Enter a valid phone number";
+    if (!/^\S+@\S+\.\S+$/.test(v.email)) err.email = "Enter a valid email";
+    if (v.password.length < 8 || !/[A-Z]/.test(v.password) || !/\d/.test(v.password)) err.password = "8+ characters, one uppercase letter and one number";
+    if (v.password !== v.confirm) err.confirm = "Passwords do not match";
+    setErrors(err);
+    if (Object.keys(err).length) return;
+    setBusy(true);
+    setServerError("");
+    try {
+      const { confirm, ...body } = v;
+      await portalService.register(body);
+      navigate("/portal/login", { state: { registered: true, email: v.email.trim().toLowerCase() } });
+    } catch (e2) { setServerError(getErrorMessage(e2)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="portal-auth">
+      <form className="portal-card wide" onSubmit={submit} noValidate>
+        <div className="portal-brand"><div className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <h1>Create your patient account</h1>
+        {serverError && <div className="alert-box" role="alert">{serverError}</div>}
+        <div className="form-grid">
+          <FormField label="Full name" required error={errors.full_name} className="full"><input className="input" value={v.full_name} onChange={set("full_name")} /></FormField>
+          <FormField label="Date of birth" required error={errors.date_of_birth}><input className="input" type="date" max={toISODate()} value={v.date_of_birth} onChange={set("date_of_birth")} /></FormField>
+          <FormField label="Gender">
+            <select value={v.gender} onChange={set("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+          </FormField>
+          <FormField label="Phone" required error={errors.phone}><input className="input" value={v.phone} onChange={set("phone")} /></FormField>
+          <FormField label="NIC (optional)"><input className="input" value={v.nic} onChange={set("nic")} /></FormField>
+          <FormField label="Email (you will sign in with this)" required error={errors.email} className="full"><input className="input" type="email" autoComplete="username" value={v.email} onChange={set("email")} /></FormField>
+          <FormField label="Address" className="full"><textarea value={v.address} onChange={set("address")} /></FormField>
+          <FormField label="Password" required error={errors.password}><input className="input" type="password" autoComplete="new-password" value={v.password} onChange={set("password")} /></FormField>
+          <FormField label="Confirm password" required error={errors.confirm}><input className="input" type="password" autoComplete="new-password" value={v.confirm} onChange={set("confirm")} /></FormField>
+        </div>
+        <Button type="submit" loading={busy}>Create account</Button>
+        <p style={{ margin: 0 }}>Already registered? <Link to="/portal/login">Sign in</Link></p>
+      </form>
+    </div>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalAppointmentsPage.jsx
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import Table from "../../components/common/Table.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import Button from "../../components/common/Button.jsx";
+import StatusBadge from "../../components/common/StatusBadge.jsx";
+import ConfirmDialog from "../../components/common/ConfirmDialog.jsx";
+import PageHeader from "../../components/common/PageHeader.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as portalService from "../../services/portalService.js";
+import { formatDate, toISODate } from "../../utils/formatDate.js";
+
+export default function PortalAppointmentsPage() {
+  const toast = useToast();
+  const [toCancel, setToCancel] = useState(null);
+  const { data, loading, error, reload } = useFetch(() => portalService.appointments(), []);
+
+  const cancel = async () => {
+    try { await portalService.cancel(toCancel.id); toast.success("Appointment cancelled"); reload(); } catch (e) { toast.error(e); }
+    setToCancel(null);
+  };
+  const canCancel = (a) => a.status === "Scheduled" && a.appointment_date >= toISODate();
+
+  return (
+    <>
+      <PageHeader title="My appointments" subtitle="Your upcoming and past visits">
+        <Link className="btn btn-primary" to="/portal/book" style={{ textDecoration: "none" }}>Book appointment</Link>
+      </PageHeader>
+      {loading ? <Loader /> : error ? <div className="alert-box">{error}</div> : (
+        <Table
+          columns={[
+            { header: "Date", render: (a) => formatDate(a.appointment_date) },
+            { header: "Time", key: "appointment_time", width: 70 },
+            { header: "Doctor", render: (a) => `${a.doctor_name}${a.specialization ? " (" + a.specialization + ")" : ""}` },
+            { header: "Reason", key: "reason" },
+            { header: "Status", render: (a) => <StatusBadge status={a.status} /> },
+            { header: "", render: (a) => canCancel(a) ? <Button variant="ghost" size="sm" onClick={() => setToCancel(a)}>Cancel</Button> : null },
+          ]}
+          rows={data}
+          empty="You have no appointments yet"
+        />
+      )}
+      <ConfirmDialog open={!!toCancel} danger confirmLabel="Cancel appointment" onCancel={() => setToCancel(null)} onConfirm={cancel}
+        message={toCancel && `Cancel your appointment with ${toCancel.doctor_name} on ${formatDate(toCancel.appointment_date)} at ${toCancel.appointment_time}?`} />
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalBookPage.jsx
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import PageHeader from "../../components/common/PageHeader.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import Button from "../../components/common/Button.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as portalService from "../../services/portalService.js";
+import { formatCurrency } from "../../utils/formatCurrency.js";
+import { toISODate } from "../../utils/formatDate.js";
+
+export default function PortalBookPage() {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const doctors = useFetch(() => portalService.doctors(), []);
+  const [doctorId, setDoctorId] = useState("");
+  const [date, setDate] = useState(toISODate());
+  const [slots, setSlots] = useState(null);
+  const [time, setTime] = useState("");
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    setTime("");
+    if (!doctorId || !date) { setSlots(null); return; }
+    let alive = true;
+    setSlots(null);
+    portalService.availability(doctorId, date).then((r) => alive && setSlots(r.data.slots)).catch((e) => alive && toast.error(e));
+    return () => { alive = false; };
+  }, [doctorId, date, toast]);
+
+  const doctor = (doctors.data || []).find((d) => String(d.id) === String(doctorId));
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!doctorId) return toast.error("Choose a doctor");
+    if (!time) return toast.error("Choose a time slot");
+    setBusy(true);
+    try {
+      await portalService.book({ doctor_id: Number(doctorId), appointment_date: date, appointment_time: time, reason });
+      toast.success("Appointment booked. The hospital can now see it.");
+      navigate("/portal");
+    } catch (err) { toast.error(err); } finally { setBusy(false); }
+  };
+
+  if (doctors.loading) return <Loader />;
+
+  return (
+    <>
+      <PageHeader title="Book an appointment" subtitle="Choose a doctor, a day and a free time" />
+      <form className="card" onSubmit={submit}>
+        <div className="form-grid">
+          <FormField label="Doctor" required>
+            <select value={doctorId} onChange={(e) => setDoctorId(e.target.value)}>
+              <option value="">Select doctor</option>
+              {(doctors.data || []).map((d) => <option key={d.id} value={d.id}>{d.full_name}{d.specialization ? ` - ${d.specialization}` : ""}</option>)}
+            </select>
+          </FormField>
+          <FormField label="Date" required><input className="input" type="date" min={toISODate()} value={date} onChange={(e) => setDate(e.target.value)} /></FormField>
+          {doctor && <p className="muted full" style={{ margin: 0 }}>Consultation fee: {formatCurrency(doctor.consultation_fee)} (paid at the hospital)</p>}
+          <div className="full">
+            <p style={{ margin: "0 0 6px", fontWeight: 600, fontSize: 13 }}>Available times *</p>
+            {!doctorId ? <p className="muted" style={{ margin: 0 }}>Choose a doctor to see free times.</p>
+              : slots === null ? <Loader />
+              : slots.length === 0 ? <p className="muted" style={{ margin: 0 }}>No free times on this day. Try another date.</p>
+              : <div className="slots">{slots.map((s) => <button type="button" key={s} className={"slot" + (time === s ? " selected" : "")} onClick={() => setTime(s)}>{s}</button>)}</div>}
+          </div>
+          <FormField label="Reason for visit" className="full"><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Describe your symptoms or the reason for the visit" /></FormField>
+        </div>
+        <div className="form-actions">
+          <Button variant="secondary" onClick={() => navigate("/portal")}>Cancel</Button>
+          <Button type="submit" loading={busy}>Book appointment</Button>
+        </div>
+      </form>
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalRecordsPage.jsx
+import PageHeader from "../../components/common/PageHeader.jsx";
+import Table from "../../components/common/Table.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import * as portalService from "../../services/portalService.js";
+import { formatDate, formatDateTime } from "../../utils/formatDate.js";
+
+export default function PortalRecordsPage() {
+  const { data, loading, error } = useFetch(() => portalService.records(), []);
+  if (loading) return <Loader />;
+  if (error) return <div className="alert-box">{error}</div>;
+
+  return (
+    <>
+      <PageHeader title="Health records" subtitle="Visits, medicines and lab results added by your doctors" />
+      {data.records.length === 0 && <div className="card notice">No visits recorded yet.</div>}
+      {data.records.map((r) => (
+        <section className="card" key={r.id}>
+          <div className="card-head"><h2>{formatDate(r.visit_date)}</h2><span className="muted">{r.doctor_name}</span></div>
+          <dl className="kv">
+            <dt>Diagnosis</dt><dd>{r.diagnosis || "-"}</dd>
+            <dt>Treatment</dt><dd>{r.treatment || "-"}</dd>
+          </dl>
+          {r.medicines.length > 0 && (
+            <div style={{ marginTop: 12 }}>
+              <h3 style={{ marginBottom: 6 }}>Medicines</h3>
+              <Table columns={[
+                { header: "Medicine", key: "medicine_name" }, { header: "Dosage", key: "dosage" },
+                { header: "How often", key: "frequency" }, { header: "Days", key: "duration_days" }, { header: "Qty", key: "quantity" },
+              ]} rows={r.medicines} />
+            </div>
+          )}
+        </section>
+      ))}
+      <section className="card">
+        <div className="card-head"><h2>Lab results</h2></div>
+        <Table columns={[
+          { header: "Date", render: (l) => formatDateTime(l.result_date) }, { header: "Test", key: "test_name" }, { header: "Result", key: "result" },
+        ]} rows={data.labs} empty="No lab results yet" />
+      </section>
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalBillsPage.jsx
+import PageHeader from "../../components/common/PageHeader.jsx";
+import Table from "../../components/common/Table.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import Button from "../../components/common/Button.jsx";
+import StatusBadge from "../../components/common/StatusBadge.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as portalService from "../../services/portalService.js";
+import { formatDate } from "../../utils/formatDate.js";
+import { formatCurrency } from "../../utils/formatCurrency.js";
+
+export default function PortalBillsPage() {
+  const toast = useToast();
+  const { data, loading, error } = useFetch(() => portalService.bills(), []);
+  const open = async (b) => { try { await portalService.openInvoice(b.id); } catch (e) { toast.error(e); } };
+
+  return (
+    <>
+      <PageHeader title="Bills" subtitle="Invoices issued by the hospital. Payments are made at the hospital counter." />
+      {loading ? <Loader /> : error ? <div className="alert-box">{error}</div> : (
+        <Table
+          columns={[
+            { header: "Invoice", key: "bill_no" },
+            { header: "Date", render: (b) => formatDate(b.created_at) },
+            { header: "Total", render: (b) => formatCurrency(b.total_amount) },
+            { header: "Paid", render: (b) => formatCurrency(b.paid_amount) },
+            { header: "Balance", render: (b) => formatCurrency(b.total_amount - b.paid_amount) },
+            { header: "Status", render: (b) => <StatusBadge status={b.status} /> },
+            { header: "", render: (b) => <Button variant="ghost" size="sm" onClick={() => open(b)}>View PDF</Button> },
+          ]}
+          rows={data}
+          empty="You have no bills"
+        />
+      )}
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalMessagesPage.jsx
+import { useState } from "react";
+import PageHeader from "../../components/common/PageHeader.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import Button from "../../components/common/Button.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import StatusBadge from "../../components/common/StatusBadge.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as portalService from "../../services/portalService.js";
+import { formatDateTime } from "../../utils/formatDate.js";
+
+export default function PortalMessagesPage() {
+  const toast = useToast();
+  const [form, setForm] = useState({ subject: "", message: "" });
+  const [busy, setBusy] = useState(false);
+  const { data, loading, error, reload } = useFetch(() => portalService.messages(), []);
+
+  const send = async (e) => {
+    e.preventDefault();
+    if (form.subject.trim().length < 3) return toast.error("Enter a subject");
+    if (form.message.trim().length < 5) return toast.error("Write your message");
+    setBusy(true);
+    try {
+      await portalService.sendMessage(form);
+      toast.success("Message sent to the hospital");
+      setForm({ subject: "", message: "" });
+      reload();
+    } catch (err) { toast.error(err); } finally { setBusy(false); }
+  };
+
+  return (
+    <>
+      <PageHeader title="Messages" subtitle="Ask the hospital a question. Staff reply here." />
+      <form className="card" onSubmit={send}>
+        <div className="form-grid" style={{ gridTemplateColumns: "1fr" }}>
+          <FormField label="Subject" required><input className="input" maxLength={150} value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} /></FormField>
+          <FormField label="Message" required><textarea value={form.message} maxLength={2000} onChange={(e) => setForm({ ...form, message: e.target.value })} /></FormField>
+        </div>
+        <div className="form-actions"><Button type="submit" loading={busy}>Send message</Button></div>
+        <p className="muted" style={{ margin: 0 }}>For emergencies, call the hospital or visit the emergency department. Do not use this form.</p>
+      </form>
+      {loading ? <Loader /> : error ? <div className="alert-box">{error}</div> : data.map((m) => (
+        <section className="card" key={m.id}>
+          <div className="card-head"><h3>{m.subject}</h3><StatusBadge status={m.status} /></div>
+          <p style={{ margin: "0 0 4px" }}>{m.message}</p>
+          <small className="muted">Sent {formatDateTime(m.created_at)}</small>
+          {m.reply && (
+            <div className="reply-box">
+              <strong>Hospital reply</strong> <small className="muted">{formatDateTime(m.replied_at)}</small>
+              <p style={{ margin: "4px 0 0" }}>{m.reply}</p>
+            </div>
+          )}
+        </section>
+      ))}
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/portal/PortalProfilePage.jsx
+import { useEffect, useState } from "react";
+import PageHeader from "../../components/common/PageHeader.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import Button from "../../components/common/Button.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as portalService from "../../services/portalService.js";
+import * as authService from "../../services/authService.js";
+import { formatDate } from "../../utils/formatDate.js";
+
+export default function PortalProfilePage() {
+  const toast = useToast();
+  const { data, loading, error } = useFetch(() => portalService.profile(), []);
+  const [v, setV] = useState(null);
+  const [pw, setPw] = useState({ current: "", next: "", confirm: "" });
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (data) setV({ phone: data.phone || "", address: data.address || "", emergency_contact_name: data.emergency_contact_name || "", emergency_contact_phone: data.emergency_contact_phone || "" });
+  }, [data]);
+
+  const save = async (e) => {
+    e.preventDefault();
+    if (!/^[0-9+\-\s]{7,20}$/.test(v.phone)) return toast.error("Enter a valid phone number");
+    setBusy(true);
+    try { await portalService.updateProfile(v); toast.success("Profile updated"); } catch (err) { toast.error(err); } finally { setBusy(false); }
+  };
+
+  const changePassword = async (e) => {
+    e.preventDefault();
+    if (pw.next.length < 8 || !/[A-Z]/.test(pw.next) || !/\d/.test(pw.next)) return toast.error("New password needs 8+ characters, an uppercase letter and a number");
+    if (pw.next !== pw.confirm) return toast.error("New password and confirmation do not match");
+    try { await authService.changePassword(pw.current, pw.next); toast.success("Password changed"); setPw({ current: "", next: "", confirm: "" }); } catch (err) { toast.error(err); }
+  };
+
+  if (loading || !v) return <Loader />;
+  if (error) return <div className="alert-box">{error}</div>;
+
+  return (
+    <>
+      <PageHeader title="My profile" subtitle={`Patient number ${data.patient_no}`} />
+      <div className="grid-2">
+        <form className="card" onSubmit={save}>
+          <h2 style={{ marginBottom: 12 }}>Details</h2>
+          <dl className="kv" style={{ marginBottom: 14 }}>
+            <dt>Name</dt><dd>{data.full_name}</dd>
+            <dt>Date of birth</dt><dd>{formatDate(data.date_of_birth)}</dd>
+            <dt>Email</dt><dd>{data.email}</dd>
+          </dl>
+          <div className="form-grid" style={{ gridTemplateColumns: "1fr" }}>
+            <FormField label="Phone"><input className="input" value={v.phone} onChange={(e) => setV({ ...v, phone: e.target.value })} /></FormField>
+            <FormField label="Address"><textarea value={v.address} onChange={(e) => setV({ ...v, address: e.target.value })} /></FormField>
+            <FormField label="Emergency contact name"><input className="input" value={v.emergency_contact_name} onChange={(e) => setV({ ...v, emergency_contact_name: e.target.value })} /></FormField>
+            <FormField label="Emergency contact phone"><input className="input" value={v.emergency_contact_phone} onChange={(e) => setV({ ...v, emergency_contact_phone: e.target.value })} /></FormField>
+          </div>
+          <div className="form-actions"><Button type="submit" loading={busy}>Save changes</Button></div>
+        </form>
+        <form className="card" onSubmit={changePassword}>
+          <h2 style={{ marginBottom: 12 }}>Change password</h2>
+          <div className="form-grid" style={{ gridTemplateColumns: "1fr" }}>
+            <FormField label="Current password"><input className="input" type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></FormField>
+            <FormField label="New password"><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></FormField>
+            <FormField label="Confirm new password"><input className="input" type="password" autoComplete="new-password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} /></FormField>
+          </div>
+          <div className="form-actions"><Button type="submit">Update password</Button></div>
+        </form>
+      </div>
+    </>
+  );
+}
+
+=== NEW frontend/src/pages/messages/MessagesPage.jsx
+import { useState } from "react";
+import PageHeader from "../../components/common/PageHeader.jsx";
+import Table from "../../components/common/Table.jsx";
+import Loader from "../../components/common/Loader.jsx";
+import Button from "../../components/common/Button.jsx";
+import Modal from "../../components/common/Modal.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import StatusBadge from "../../components/common/StatusBadge.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import { useToast } from "../../context/ToastContext.jsx";
+import * as messageService from "../../services/messageService.js";
+import { formatDateTime } from "../../utils/formatDate.js";
+
+export default function MessagesPage() {
+  const toast = useToast();
+  const [status, setStatus] = useState("New");
+  const [open, setOpen] = useState(null); // { message, reply }
+  const { data, loading, error, reload } = useFetch(() => messageService.list({ status }), [status]);
+
+  const send = async (e) => {
+    e.preventDefault();
+    if (open.reply.trim().length < 2) return toast.error("Write a reply");
+    try {
+      await messageService.reply(open.message.id, open.reply.trim());
+      toast.success("Reply sent. The patient will see it in the portal.");
+      setOpen(null);
+      reload();
+    } catch (err) { toast.error(err); }
+  };
+
+  const close = async (m) => {
+    try { await messageService.close(m.id); toast.success("Message closed"); reload(); } catch (e) { toast.error(e); }
+  };
+
+  return (
+    <>
+      <PageHeader title="Patient messages" subtitle="Questions sent by patients from the patient portal" />
+      <div className="filters">
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status">
+          <option value="New">Waiting for reply</option><option value="Replied">Replied</option><option value="Closed">Closed</option><option value="">All</option>
+        </select>
+      </div>
+      {loading ? <Loader /> : error ? <div className="alert-box">{error}</div> : (
+        <Table
+          columns={[
+            { header: "Received", render: (m) => formatDateTime(m.created_at) },
+            { header: "Patient", render: (m) => `${m.patient_name} (${m.patient_no})` },
+            { header: "Phone", key: "phone" },
+            { header: "Subject", key: "subject" },
+            { header: "Status", render: (m) => <StatusBadge status={m.status} /> },
+            { header: "", render: (m) => (
+              <div className="row-gap">
+                <Button variant="ghost" size="sm" onClick={() => setOpen({ message: m, reply: m.reply || "" })}>{m.status === "New" ? "Read & reply" : "View"}</Button>
+                {m.status !== "Closed" && <Button variant="ghost" size="sm" onClick={() => close(m)}>Close</Button>}
+              </div>
+            ) },
+          ]}
+          rows={data}
+          empty="No messages"
+        />
+      )}
+      <Modal open={!!open} title={open ? open.message.subject : ""} onClose={() => setOpen(null)}>
+        {open && (
+          <form onSubmit={send} noValidate>
+            <p style={{ marginTop: 0 }}><strong>{open.message.patient_name}</strong> <span className="muted">({open.message.patient_no}, {open.message.phone || "no phone"})</span></p>
+            <div className="reply-box" style={{ marginTop: 0 }}>{open.message.message}</div>
+            {open.message.replied_by_name && <p className="muted">Replied by {open.message.replied_by_name} on {formatDateTime(open.message.replied_at)}</p>}
+            <FormField label="Your reply" required><textarea style={{ minHeight: 120 }} value={open.reply} onChange={(e) => setOpen({ ...open, reply: e.target.value })} /></FormField>
+            <div className="form-actions">
+              <Button variant="secondary" onClick={() => setOpen(null)}>Close window</Button>
+              <Button type="submit">{open.message.status === "Replied" ? "Update reply" : "Send reply"}</Button>
+            </div>
+          </form>
+        )}
+      </Modal>
+    </>
+  );
+}

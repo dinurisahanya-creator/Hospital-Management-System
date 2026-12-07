@@ -11,8 +11,8 @@ const readUser = () => {
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readUser);
 
-  const login = async (username, password) => {
-    const res = await authService.login(username, password);
+  const login = async (username, password, portal = false) => {
+    const res = portal ? await authService.portalLogin(username, password) : await authService.login(username, password);
     localStorage.setItem("hms_token", res.data.token);
     localStorage.setItem("hms_user", JSON.stringify(res.data.user));
     setUser(res.data.user);

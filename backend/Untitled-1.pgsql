@@ -1,0 +1,1 @@
+SELECT * FROM "doctors" LIMIT 1000;

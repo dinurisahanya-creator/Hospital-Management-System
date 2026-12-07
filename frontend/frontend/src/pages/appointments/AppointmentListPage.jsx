@@ -51,7 +51,7 @@ export default function AppointmentListPage() {
   const columns = [
     { header: "Date", render: (r) => formatDate(r.appointment_date) },
     { header: "Time", key: "appointment_time", width: 70 },
-    { header: "Patient", render: (r) => <Link to={`/patients/${r.patient_id}`}>{r.patient_name}</Link> },
+    { header: "Patient", render: (r) => <span><Link to={`/patients/${r.patient_id}`}>{r.patient_name}</Link>{r.booked_online && <> <span className="badge badge-online">Online</span></>}</span> },
     { header: "Doctor", key: "doctor_name" },
     { header: "Reason", key: "reason" },
     { header: "Status", render: (r) => <StatusBadge status={r.status} /> },

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth.js";
 import Button from "../../components/common/Button.jsx";
 import FormField from "../../components/common/FormField.jsx";
@@ -47,8 +47,8 @@ export default function LoginPage() {
       <section className="login-form-wrap">
         <form className="login-form" onSubmit={submit} noValidate>
           <div>
-            <h2>Sign in</h2>
-            <p>Use the account created by your administrator.</p>
+            <h2>Staff sign in</h2>
+            <p>For hospital staff. Use the account created by your administrator.</p>
           </div>
           {error && <div className="alert-box" role="alert">{error}</div>}
           <FormField label="Username">
@@ -58,6 +58,7 @@ export default function LoginPage() {
             <input className="input" type="password" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
           </FormField>
           <Button type="submit" loading={busy}>Sign in</Button>
+          <p>Are you a patient? <Link to="/portal/login">Open the patient portal</Link></p>
         </form>
       </section>
     </div>

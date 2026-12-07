@@ -22,4 +22,5 @@ module.exports = {
   Attendance: require("./Attendance"),
   LeaveRecord: require("./LeaveRecord"),
   AuditLog: require("./AuditLog"),
+  PatientMessage: require("./PatientMessage"),
 };

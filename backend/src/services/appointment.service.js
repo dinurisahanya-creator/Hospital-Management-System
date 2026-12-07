@@ -6,8 +6,10 @@ const { httpError } = require("../utils/apiResponse");
 const { dayOfWeek, toMinutes, isPast } = require("../utils/dateHelper");
 
 const SELECT = `SELECT a.*, to_char(a.appointment_time,'HH24:MI') AS appointment_time,
-  p.full_name AS patient_name, p.patient_no, d.full_name AS doctor_name
-  FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id`;
+  p.full_name AS patient_name, p.patient_no, d.full_name AS doctor_name,
+  COALESCE(cr.name = 'Patient', FALSE) AS booked_online
+  FROM appointments a JOIN patients p ON p.id = a.patient_id JOIN doctors d ON d.id = a.doctor_id
+  LEFT JOIN users cu ON cu.id = a.created_by LEFT JOIN roles cr ON cr.id = cu.role_id`;
 
 exports.list = async (f) => {
   const q = qb();

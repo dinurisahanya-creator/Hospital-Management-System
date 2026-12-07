@@ -1,6 +1,6 @@
 export const ROLES = {
   ADMIN: "Admin", DOCTOR: "Doctor", NURSE: "Nurse", RECEPTIONIST: "Receptionist",
-  LAB: "LabStaff", PHARMACIST: "Pharmacist", ACCOUNTANT: "Accountant",
+  LAB: "LabStaff", PHARMACIST: "Pharmacist", ACCOUNTANT: "Accountant", PATIENT: "Patient",
 };
 const R = ROLES;
 
@@ -20,6 +20,7 @@ export const ACCESS = {
   billing: [R.ACCOUNTANT, R.RECEPTIONIST],
   staff: [],
   users: [],
+  messages: [R.RECEPTIONIST],
   reports: [R.DOCTOR, R.RECEPTIONIST, R.ACCOUNTANT, R.LAB, R.PHARMACIST],
 };
 
@@ -30,6 +31,7 @@ export const NAV = [
     { to: "/appointments", label: "Appointments", access: "appointments", end: true },
     { to: "/appointments/calendar", label: "Calendar", access: "appointments" },
     { to: "/admissions", label: "Admissions", access: "admissions" },
+    { to: "/messages", label: "Patient messages", access: "messages" },
     { to: "/doctors", label: "Doctors", access: "doctors" },
   ] },
   { group: "Clinical", items: [

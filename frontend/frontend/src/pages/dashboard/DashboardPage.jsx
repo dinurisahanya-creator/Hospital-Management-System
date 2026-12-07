@@ -33,6 +33,8 @@ export default function DashboardPage() {
         <StatCard value={formatCurrency(d.revenue_month)} label="Collected this month" />
         <StatCard value={formatCurrency(d.outstanding_balance)} label="Unpaid balance" tone={d.outstanding_balance > 0 ? "warn" : ""} />
         <StatCard value={alertTotal} label="Pharmacy alerts" tone={alertTotal ? "danger" : ""} />
+        <StatCard value={d.online_bookings_today} label="Booked online today" />
+        <StatCard value={d.new_patient_messages} label="Unanswered patient messages" tone={d.new_patient_messages ? "warn" : ""} />
       </div>
 
       <div className="grid-2">
@@ -57,6 +59,13 @@ export default function DashboardPage() {
           />
         </section>
       </div>
+
+      {d.new_patient_messages > 0 && hasRole(ACCESS.messages) && (
+        <section className="card">
+          <div className="card-head"><h2>Patient messages</h2><Link to="/messages">Open</Link></div>
+          <p style={{ margin: 0 }}>{d.new_patient_messages} patient message(s) are waiting for a reply.</p>
+        </section>
+      )}
 
       {alertTotal > 0 && (
         <section className="card">

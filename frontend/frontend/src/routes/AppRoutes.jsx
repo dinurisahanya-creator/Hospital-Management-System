@@ -31,7 +31,18 @@ import AttendancePage from "../pages/staff/AttendancePage.jsx";
 import LeavePage from "../pages/staff/LeavePage.jsx";
 import ReportsPage from "../pages/reports/ReportsPage.jsx";
 import UserManagementPage from "../pages/users/UserManagementPage.jsx";
+import MessagesPage from "../pages/messages/MessagesPage.jsx";
 import NotFoundPage from "../pages/NotFoundPage.jsx";
+import PortalRoute from "./PortalRoute.jsx";
+import PortalLayout from "../components/layout/PortalLayout.jsx";
+import PortalLoginPage from "../pages/portal/PortalLoginPage.jsx";
+import PortalRegisterPage from "../pages/portal/PortalRegisterPage.jsx";
+import PortalAppointmentsPage from "../pages/portal/PortalAppointmentsPage.jsx";
+import PortalBookPage from "../pages/portal/PortalBookPage.jsx";
+import PortalRecordsPage from "../pages/portal/PortalRecordsPage.jsx";
+import PortalBillsPage from "../pages/portal/PortalBillsPage.jsx";
+import PortalMessagesPage from "../pages/portal/PortalMessagesPage.jsx";
+import PortalProfilePage from "../pages/portal/PortalProfilePage.jsx";
 
 // guarded("patients", <PatientListPage />) -> only roles listed in ACCESS.patients (and Admin) can open it
 const guarded = (key, element) => <ProtectedRoute roles={ACCESS[key]}>{element}</ProtectedRoute>;
@@ -40,6 +51,19 @@ export default function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+
+      {/* patient portal: separate sign-in, separate pages, patient accounts only */}
+      <Route path="/portal/login" element={<PortalLoginPage />} />
+      <Route path="/portal/register" element={<PortalRegisterPage />} />
+      <Route path="/portal" element={<PortalRoute><PortalLayout /></PortalRoute>}>
+        <Route index element={<PortalAppointmentsPage />} />
+        <Route path="book" element={<PortalBookPage />} />
+        <Route path="records" element={<PortalRecordsPage />} />
+        <Route path="bills" element={<PortalBillsPage />} />
+        <Route path="messages" element={<PortalMessagesPage />} />
+        <Route path="profile" element={<PortalProfilePage />} />
+        <Route path="*" element={<Navigate to="/portal" replace />} />
+      </Route>
       <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
         <Route index element={<DashboardPage />} />
         <Route path="change-password" element={<ChangePasswordPage />} />
@@ -56,6 +80,7 @@ export default function AppRoutes() {
         <Route path="appointments/new" element={guarded("appointments", <BookAppointmentPage />)} />
         <Route path="appointments/calendar" element={guarded("appointments", <AppointmentCalendarPage />)} />
         <Route path="admissions" element={guarded("admissions", <AdmissionsPage />)} />
+        <Route path="messages" element={guarded("messages", <MessagesPage />)} />
 
         <Route path="records" element={guarded("records", <MedicalRecordPage />)} />
         <Route path="records/prescriptions" element={guarded("prescriptions", <PrescriptionPage />)} />

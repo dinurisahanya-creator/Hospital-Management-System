@@ -23,10 +23,14 @@ exports.get = async (id) => {
   return p;
 };
 
-exports.create = async (data) => Patient.create({ ...data, patient_no: await ids.patientNo() });
+exports.create = async (data) => {
+  delete data.user_id;
+  return Patient.create({ ...data, patient_no: await ids.patientNo() });
+};
 
 exports.update = async (id, data) => {
   delete data.patient_no;
+  delete data.user_id;
   const p = await Patient.update(id, data);
   if (!p) throw httpError(404, "Patient not found");
   return p;

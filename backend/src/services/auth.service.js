@@ -8,7 +8,7 @@ const { httpError } = require("../utils/apiResponse");
 const sign = (u) => jwt.sign({ id: u.id, username: u.username, role: u.role }, env.jwtSecret, { expiresIn: env.sessionTimeout });
 const publicUser = (u) => ({ id: u.id, username: u.username, email: u.email, role: u.role });
 
-exports.login = async (username, password, ip) => {
+exports.login = async (username, password, ip, mode = "staff") => {
   const { rows } = await db.query(
     "SELECT u.*, r.name AS role FROM users u JOIN roles r ON r.id = u.role_id WHERE u.username = $1",
     [username]
@@ -19,6 +19,11 @@ exports.login = async (username, password, ip) => {
     await audit.log({ action: "LOGIN_FAILED", details: { username }, ip });
     throw httpError(401, "Invalid username or password");
   }
+  const isPatient = u.role === "Patient";
+  if (mode === "staff" && isPatient)
+    throw httpError(403, "This login is for hospital staff. Patients, please use the patient portal.");
+  if (mode === "portal" && !isPatient)
+    throw httpError(403, "Staff accounts cannot sign in here. Please use the staff login.");
   await db.query("UPDATE users SET last_login = NOW() WHERE id = $1", [u.id]);
   await audit.log({ user_id: u.id, action: "LOGIN", entity: "users", entity_id: u.id, ip });
   return { token: sign(u), user: publicUser(u) };

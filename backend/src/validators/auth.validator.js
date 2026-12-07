@@ -26,3 +26,4 @@ exports.updateUser = [
   body("is_active").optional().isBoolean().withMessage("is_active must be true or false"),
 ];
 exports.resetPassword = [strongPw("password")];
+exports.strongPw = strongPw;

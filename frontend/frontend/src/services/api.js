@@ -20,7 +20,9 @@ api.interceptors.response.use(
     if (err.response && err.response.status === 401 && !isLogin) {
       localStorage.removeItem("hms_token");
       localStorage.removeItem("hms_user");
-      if (window.location.pathname !== "/login") window.location.href = "/login";
+      const portal = window.location.pathname.startsWith("/portal");
+      const target = portal ? "/portal/login" : "/login";
+      if (window.location.pathname !== target) window.location.href = target;
     }
     return Promise.reject(err);
   }
