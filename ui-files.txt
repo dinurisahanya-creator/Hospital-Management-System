@@ -1,0 +1,792 @@
+=== frontend/src/styles/global.css
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;600;700&family=Figtree:wght@400;500;600;700&display=swap");
+
+:root {
+  --ink: #0d2b33;
+  --muted: #587078;
+  --bg: #edf3f4;
+  --surface: #ffffff;
+  --line: #d5e2e4;
+  --line-soft: #e6eef0;
+  --side: #0b2730;
+  --side-text: #a9c4ca;
+  --accent: #0e7f8a;
+  --accent-dark: #096570;
+  --accent-soft: #d9eef0;
+  --saffron: #f0a830;
+  --saffron-soft: #fdf0d5;
+  --danger: #c93c3c;
+  --danger-soft: #fbe5e3;
+  --warn: #8f5b00;
+  --warn-soft: #fdf0d0;
+  --ok: #17794f;
+  --ok-soft: #d9f2e5;
+  --info: #1d5f9c;
+  --info-soft: #dcebf9;
+  --radius: 8px;
+  --radius-lg: 14px;
+  --font-body: "Figtree", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --font-display: "Bricolage Grotesque", "Figtree", "Segoe UI", system-ui, sans-serif;
+  font-family: var(--font-body);
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4 { margin: 0; line-height: 1.2; font-family: var(--font-display); }
+h1 { font-size: 27px; font-weight: 650; letter-spacing: -0.02em; }
+h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
+h3 { font-size: 15.5px; font-weight: 650; }
+a { color: var(--accent-dark); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.icon { flex: none; }
+
+/* ---------- app shell ---------- */
+.shell { display: grid; grid-template-columns: 252px 1fr; min-height: 100vh; }
+.sidebar { background: linear-gradient(180deg, #0d2f3a 0%, #0a222b 100%); color: var(--side-text); padding: 20px 12px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.brand, .brand-lockup { display: flex; align-items: center; gap: 11px; padding: 2px 8px 20px; color: #fff; }
+.brand-lockup { padding: 0; font-family: var(--font-display); font-size: 20px; }
+.brand-mark { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(135deg, #f0a830, #f7c964); position: relative; flex: none; }
+.brand-mark::before, .brand-mark::after { content: ""; position: absolute; background: #0b2730; border-radius: 2px; }
+.brand-mark::before { left: 14px; top: 8px; width: 6px; height: 18px; }
+.brand-mark::after { left: 8px; top: 14px; width: 18px; height: 6px; }
+.brand strong { font-family: var(--font-display); font-size: 17px; display: block; line-height: 1.1; }
+.brand span { font-size: 12.5px; color: var(--side-text); }
+.nav-group { margin-top: 16px; }
+.nav-group > p { margin: 0 10px 5px; font-size: 12.5px; color: #6f9199; font-weight: 600; }
+.nav-link { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: var(--radius); color: var(--side-text); text-decoration: none; font-size: 14.5px; transition: background .12s, color .12s; }
+.nav-link .icon { opacity: .75; }
+.nav-link:hover { background: rgba(255,255,255,.07); color: #fff; }
+.nav-link.active { background: rgba(240,168,48,.15); color: #fff; font-weight: 600; box-shadow: inset 3px 0 0 var(--saffron); }
+.nav-link.active .icon { opacity: 1; color: var(--saffron); }
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 10px 28px; min-height: 62px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar-date { color: var(--muted); font-weight: 500; }
+.topbar-right { display: flex; align-items: center; gap: 6px; }
+.who { display: flex; align-items: center; gap: 10px; margin-right: 8px; line-height: 1.2; }
+.who small { color: var(--muted); display: block; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-dark); display: grid; place-items: center; font-family: var(--font-display); font-weight: 700; flex: none; }
+.icon-link { width: 36px; height: 36px; border-radius: var(--radius); display: grid; place-items: center; background: none; border: 0; color: var(--muted); cursor: pointer; text-decoration: none; }
+.icon-link:hover { background: var(--accent-soft); color: var(--accent-dark); }
+.content { padding: 26px 28px 44px; flex: 1; max-width: 1320px; width: 100%; }
+.footer { padding: 14px 28px; color: var(--muted); font-size: 13px; border-top: 1px solid var(--line); }
+
+/* ---------- page pieces ---------- */
+.page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 20px; flex-wrap: wrap; }
+.page-head p { margin: 5px 0 0; color: var(--muted); }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 20px; }
+.card + .card { margin-top: 16px; }
+.card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; }
+.notice { color: var(--muted); }
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-2 > .card + .card { margin-top: 0; }
+.kv { display: grid; grid-template-columns: 150px 1fr; gap: 7px 14px; margin: 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+.filters .input, .filters select { width: auto; min-width: 170px; }
+.muted { color: var(--muted); }
+.right { text-align: right; }
+.row-gap { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- dashboard ---------- */
+.hero { position: relative; overflow: hidden; border-radius: var(--radius-lg); padding: 30px 32px; margin-bottom: 18px; color: #fff;
+  background: radial-gradient(520px 260px at 92% 0%, rgba(240,168,48,.28), transparent 65%), linear-gradient(120deg, #0b2f3a 0%, #0e5c68 100%); }
+.hero h1 { color: #fff; font-size: 30px; }
+.hero p { margin: 8px 0 18px; color: #cfe6e9; max-width: 52ch; }
+.hero-actions { display: flex; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
+.hero-ecg { position: absolute; right: -10px; bottom: 6px; width: 46%; max-width: 520px; opacity: .55; pointer-events: none; }
+.hero-ecg path { fill: none; stroke: var(--saffron); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.stat { display: flex; align-items: center; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+.stat b { display: block; font-family: var(--font-display); font-size: 25px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.1; }
+.stat span { color: var(--muted); font-size: 13.5px; }
+.stat-icon { width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center; flex: none; background: var(--accent-soft); color: var(--accent-dark); }
+.stat.tone-saffron .stat-icon, .stat.tone-warn .stat-icon { background: var(--saffron-soft); color: var(--warn); }
+.stat.tone-ok .stat-icon { background: var(--ok-soft); color: var(--ok); }
+.stat.tone-info .stat-icon { background: var(--info-soft); color: var(--info); }
+.stat.tone-danger .stat-icon { background: var(--danger-soft); color: var(--danger); }
+.attention { display: grid; gap: 8px; margin-bottom: 18px; }
+.attn { display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; border-radius: 10px; padding: 10px 14px; }
+.attn.tone-danger { border-left-color: var(--danger); }
+.attn.tone-saffron { border-left-color: var(--saffron); }
+.attn.tone-info { border-left-color: var(--info); }
+.attn .icon { color: var(--muted); }
+.attn span { flex: 1; }
+
+/* ---------- table ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.table { width: 100%; border-collapse: collapse; }
+.table th { text-align: left; font-weight: 600; font-size: 13px; color: var(--muted); background: #f3f8f8; padding: 10px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.table td { padding: 10px 14px; border-bottom: 1px solid var(--line-soft); vertical-align: middle; }
+.table tr:last-child td { border-bottom: 0; }
+.table tbody tr:hover td { background: #f7fbfb; }
+.table tr.clickable { cursor: pointer; }
+.table td.empty { text-align: center; color: var(--muted); padding: 34px; }
+.pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; color: var(--muted); font-size: 13.5px; }
+
+/* ---------- forms ---------- */
+.input, select, textarea { width: 100%; padding: 9px 12px; border: 1px solid #b9cfd2; border-radius: var(--radius); background: #fff; font: inherit; color: inherit; transition: border-color .12s, box-shadow .12s; }
+textarea { min-height: 88px; resize: vertical; }
+.input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,127,138,.18); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
+.form-grid .full { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field > span { font-size: 13.5px; font-weight: 600; }
+.field > em { color: var(--danger); font-style: normal; font-size: 13px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.input-wrap { position: relative; }
+.input-wrap > .icon { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+.input-wrap .input { padding-left: 42px; height: 46px; }
+.pw-toggle { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; background: none; color: var(--muted); border-radius: 8px; cursor: pointer; display: grid; place-items: center; }
+.pw-toggle:hover { background: var(--accent-soft); color: var(--accent-dark); }
+.input-wrap.has-toggle .input { padding-right: 46px; }
+
+/* ---------- buttons & badges ---------- */
+.btn { border: 1px solid transparent; border-radius: var(--radius); padding: 9px 16px; font: inherit; font-weight: 600; cursor: pointer; transition: background .12s, transform .06s; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.btn-sm { padding: 5px 11px; font-size: 13.5px; }
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-dark); }
+.btn-secondary { background: #fff; border-color: #b9cfd2; color: var(--ink); }
+.btn-secondary:hover:not(:disabled) { background: #f1f7f8; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #a82f2f; }
+.btn-ghost { background: transparent; color: var(--accent-dark); }
+.btn-ghost:hover:not(:disabled) { background: var(--accent-soft); }
+.btn-light { background: #fff; color: #0b2f3a; }
+.btn-light:hover { background: var(--saffron-soft); }
+.btn-glass { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.28); }
+.btn-glass:hover { background: rgba(255,255,255,.2); }
+.btn-block { width: 100%; height: 46px; }
+.icon-btn { background: none; border: 0; font-size: 24px; line-height: 1; cursor: pointer; color: var(--muted); }
+.badge { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; background: #e6eeee; color: #3d5155; white-space: nowrap; }
+.badge::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+.badge-scheduled, .badge-requested, .badge-pending, .badge-on-leave, .badge-half-day, .badge-partial, .badge-late { background: var(--warn-soft); color: var(--warn); }
+.badge-sample-collected, .badge-admitted, .badge-online { background: var(--info-soft); color: var(--info); }
+.badge-completed, .badge-paid, .badge-active, .badge-approved, .badge-dispensed, .badge-present, .badge-discharged, .badge-replied { background: var(--ok-soft); color: var(--ok); }
+.badge-cancelled, .badge-no-show, .badge-rejected, .badge-inactive, .badge-absent, .badge-expired { background: var(--danger-soft); color: var(--danger); }
+.badge-new { background: var(--saffron-soft); color: var(--warn); }
+
+/* ---------- modal, toast, loader ---------- */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(8,32,40,.5); backdrop-filter: blur(3px); display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px; overflow-y: auto; z-index: 50; }
+.modal { background: #fff; border-radius: 16px; width: 100%; max-width: 580px; box-shadow: 0 24px 60px rgba(8,32,40,.35); }
+.modal.wide { max-width: 880px; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+.modal-body { padding: 20px; }
+.modal-foot { padding: 14px 20px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+.toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 8px; z-index: 80; }
+.toast { padding: 11px 16px; border-radius: 10px; color: #fff; max-width: 380px; box-shadow: 0 10px 28px rgba(8,32,40,.28); font-weight: 500; }
+.toast-success { background: var(--ok); }
+.toast-error { background: var(--danger); }
+.loader { display: flex; justify-content: center; padding: 36px; }
+.spinner { width: 28px; height: 28px; border: 3px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.alert-box { border-left: 4px solid var(--danger); background: var(--danger-soft); padding: 11px 14px; border-radius: var(--radius); margin-bottom: 14px; }
+.ok-box { border-left: 4px solid var(--ok); background: var(--ok-soft); padding: 11px 14px; border-radius: var(--radius); }
+.reply-box { margin-top: 12px; padding: 11px 14px; background: var(--accent-soft); border-radius: 10px; }
+
+/* ---------- tabs, picker, calendar, receipts ---------- */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 16px; flex-wrap: wrap; }
+.tab { background: none; border: 0; padding: 10px 15px; font: inherit; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; margin-bottom: -1px; }
+.tab:hover { color: var(--ink); }
+.tab.active { color: var(--accent-dark); border-bottom-color: var(--accent); font-weight: 650; }
+.picker { position: relative; }
+.picker-list { position: absolute; z-index: 20; left: 0; right: 0; margin-top: 4px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 28px rgba(8,32,40,.16); max-height: 250px; overflow-y: auto; }
+.picker-item { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 9px 12px; font: inherit; cursor: pointer; }
+.picker-item:hover { background: var(--accent-soft); }
+.chip { display: inline-flex; align-items: center; gap: 8px; background: var(--accent-soft); color: var(--accent-dark); border-radius: 999px; padding: 4px 6px 4px 13px; font-weight: 600; }
+.chip button { background: none; border: 0; cursor: pointer; font-size: 18px; line-height: 1; color: inherit; }
+.slots { display: flex; flex-wrap: wrap; gap: 8px; }
+.slot { border: 1px solid #b9cfd2; background: #fff; border-radius: 999px; padding: 6px 14px; cursor: pointer; font: inherit; font-weight: 500; }
+.slot:hover { border-color: var(--accent); }
+.slot.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+.calendar { display: grid; grid-template-columns: repeat(7, 1fr); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--line); gap: 1px; }
+.cal-dow { background: #f3f8f8; padding: 9px; font-weight: 600; font-size: 13px; color: var(--muted); }
+.cal-day { background: #fff; min-height: 96px; padding: 6px; text-align: left; border: 0; font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.cal-day:hover { background: #f7fbfb; }
+.cal-day.blank { background: #f3f8f8; cursor: default; }
+.cal-day.today .cal-num { background: var(--accent); color: #fff; }
+.cal-day.selected { outline: 2px solid var(--accent); outline-offset: -2px; }
+.cal-num { width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 600; }
+.cal-evt { font-size: 12px; background: var(--accent-soft); color: var(--accent-dark); border-radius: 4px; padding: 1px 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-more { font-size: 12px; color: var(--muted); }
+.receipt { border: 1px dashed #8fb0b4; border-radius: 12px; padding: 18px; background: #fafdfd; }
+.receipt h3 { margin-bottom: 8px; }
+.invoice-total { margin-left: auto; width: 290px; margin-top: 14px; }
+.invoice-total div { display: flex; justify-content: space-between; padding: 3px 0; }
+.invoice-total .grand { font-weight: 700; font-size: 16px; border-top: 1px solid var(--line); padding-top: 7px; }
+
+/* ---------- sign-in and registration ---------- */
+.auth-split { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); }
+.auth-art { position: relative; overflow: hidden; color: #d6eaed; padding: 44px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px;
+  background: radial-gradient(760px 420px at 10% 0%, rgba(240,168,48,.2), transparent 60%), radial-gradient(640px 460px at 100% 100%, rgba(20,150,160,.4), transparent 62%), linear-gradient(160deg, #0a242d 0%, #0d3a45 62%, #0b303a 100%); }
+.auth-art.patient { background: radial-gradient(700px 420px at 0% 0%, rgba(240,168,48,.3), transparent 60%), linear-gradient(160deg, #0e7f8a 0%, #17979f 58%, #2bb0b0 100%); color: #effafa; }
+.auth-copy { position: relative; z-index: 1; margin: auto 0; padding: 10px 0 120px; }
+.auth-art h1 { font-size: clamp(30px, 3.1vw, 46px); line-height: 1.08; letter-spacing: -0.028em; max-width: 16ch; color: #fff; margin: 0 0 16px; font-weight: 650; }
+.auth-art p { margin: 0; max-width: 46ch; font-size: 16.5px; color: inherit; opacity: .9; }
+.auth-points { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 14px; max-width: 46ch; }
+.auth-points li { display: flex; gap: 13px; align-items: center; }
+.auth-points .dot { width: 38px; height: 38px; border-radius: 11px; background: rgba(255,255,255,.1); display: grid; place-items: center; color: var(--saffron); flex: none; }
+.auth-art.patient .auth-points .dot { background: rgba(255,255,255,.18); color: #fff; }
+.auth-art small { position: relative; z-index: 1; opacity: .7; }
+.ecg { position: absolute; left: 0; bottom: 8%; width: 100%; height: auto; pointer-events: none; }
+.ecg path { fill: none; stroke: var(--saffron); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: ecg-draw 2.8s cubic-bezier(.45, 0, .2, 1) .4s forwards; filter: drop-shadow(0 0 7px rgba(240,168,48,.55)); }
+.auth-art.patient .ecg path { stroke: #fff; filter: drop-shadow(0 0 7px rgba(255,255,255,.5)); }
+@keyframes ecg-draw { to { stroke-dashoffset: 0; } }
+.auth-form-side { display: grid; align-content: center; justify-items: center; padding: 40px 28px; background: #f7fafa; }
+.auth-form { width: 100%; max-width: 390px; display: grid; gap: 17px; }
+.auth-form.wide { max-width: 600px; }
+.auth-form h2 { font-size: 29px; letter-spacing: -0.02em; }
+.auth-form p { margin: 0; }
+.auth-form .muted { margin-top: 6px; }
+.auth-alt { color: var(--muted); }
+
+/* ---------- patient portal shell ---------- */
+.portal { min-height: 100vh; display: flex; flex-direction: column; background: #f3f8f8; }
+.portal-top { display: flex; align-items: center; gap: 24px; padding: 10px 28px; background: #fff; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.portal-brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-family: var(--font-display); font-size: 17px; }
+.portal-top nav { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.portal-link { padding: 8px 13px; border-radius: 999px; color: var(--ink); text-decoration: none; font-weight: 500; }
+.portal-link:hover { background: var(--accent-soft); }
+.portal-link.active { background: var(--accent); color: #fff; font-weight: 600; }
+.portal-user { display: flex; align-items: center; gap: 12px; }
+.portal-main { flex: 1; width: 100%; max-width: 1120px; margin: 0 auto; padding: 26px 20px 44px; }
+
+@media (max-width: 960px) {
+  .shell { grid-template-columns: 1fr; }
+  .sidebar { position: static; height: auto; }
+  .grid-2, .grid-3, .form-grid { grid-template-columns: 1fr; }
+  .auth-split { grid-template-columns: 1fr; }
+  .auth-art { padding: 28px; }
+  .auth-copy { padding: 0; }
+  .auth-points, .ecg { display: none; }
+  .content { padding: 18px 14px 32px; }
+  .hero { padding: 24px 22px; }
+  .hero-ecg { display: none; }
+  .topbar-date { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecg path { animation: none; stroke-dashoffset: 0; }
+  .spinner { animation-duration: 2s; }
+}
+@media print {
+  .sidebar, .topbar, .footer, .actions, .filters, .no-print, .toasts, .portal-top { display: none !important; }
+  .shell { display: block; }
+  body { background: #fff; }
+  .card { border: 0; padding: 0; }
+}
+
+=== frontend/src/components/common/Icon.jsx
+// Small set of line icons (24x24). Usage: <Icon name="calendar" size={18} />
+const PATHS = {
+  dashboard: <><rect x="3" y="3" width="7" height="7" rx="1.6" /><rect x="14" y="3" width="7" height="7" rx="1.6" /><rect x="3" y="14" width="7" height="7" rx="1.6" /><rect x="14" y="14" width="7" height="7" rx="1.6" /></>,
+  patients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.4c1.9.8 3 2.7 3 5.6" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7" /></>,
+  doctor: <><circle cx="12" cy="7" r="3.5" /><path d="M5 21c0-4 3.1-7 7-7s7 3 7 7" /><path d="M12 16v4M10 18h4" /></>,
+  calendar: <><rect x="3" y="5" width="18" height="16" rx="2.5" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  bed: <><path d="M3 18V6M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5" /><circle cx="7" cy="11" r="1.6" /></>,
+  chat: <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />,
+  record: <><path d="M6 3h8l5 5v13H6z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></>,
+  pill: <g transform="rotate(-45 12 12)"><rect x="2" y="8" width="20" height="8" rx="4" /><path d="M12 8v8" /></g>,
+  flask: <><path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.5L14 9V3" /><path d="M7.5 15h9" /></>,
+  invoice: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6" /></>,
+  card: <><rect x="2.5" y="5" width="19" height="14" rx="2.5" /><path d="M2.5 10h19M6 15h4" /></>,
+  wallet: <><path d="M3 7a2 2 0 0 1 2-2h13v4" /><rect x="3" y="7" width="18" height="13" rx="2.5" /><circle cx="16.5" cy="13.5" r="1.2" /></>,
+  shield: <><path d="M12 3l8 3v6c0 4.5-3.4 7.7-8 9-4.6-1.3-8-4.5-8-9V6z" /><path d="M9 12l2.2 2.2L15 10" /></>,
+  chart: <><path d="M4 20V4M4 20h16" /><path d="M8 16v-5M12 16V8M16 16v-3" /></>,
+  clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+  alert: <><path d="M12 3l10 18H2z" /><path d="M12 10v5M12 18v.01" /></>,
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
+  key: <><circle cx="8" cy="15" r="4" /><path d="M11 12l9-9M16 7l3 3" /></>,
+  lock: <><rect x="4.5" y="10.5" width="15" height="10" rx="2.5" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></>,
+  mail: <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M3 7l9 6 9-6" /></>,
+  eye: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></>,
+  eyeOff: <><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path d="M3 3l18 18" /></>,
+  logout: <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4M16 8l4 4-4 4M20 12H9" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+};
+
+export default function Icon({ name, size = 18, className = "" }) {
+  return (
+    <svg className={`icon ${className}`} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      {PATHS[name] || PATHS.dashboard}
+    </svg>
+  );
+}
+
+=== frontend/src/components/layout/Sidebar.jsx
+import { NavLink } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Icon from "../common/Icon.jsx";
+import { ACCESS, NAV } from "../../utils/constants.js";
+
+const ICONS = {
+  "/": "dashboard", "/patients": "patients", "/appointments": "calendar", "/appointments/calendar": "calendar",
+  "/admissions": "bed", "/messages": "chat", "/doctors": "doctor", "/records": "record", "/records/prescriptions": "pill",
+  "/laboratory": "flask", "/laboratory/results": "flask", "/pharmacy": "pill", "/pharmacy/dispensing": "pill",
+  "/pharmacy/alerts": "alert", "/billing": "invoice", "/billing/payments": "card", "/staff": "patients",
+  "/staff/attendance": "clock", "/staff/leave": "calendar", "/users": "shield", "/reports": "chart",
+};
+
+export default function Sidebar() {
+  const { hasRole } = useAuth();
+  const allowed = (item) => !item.access || hasRole(ACCESS[item.access]);
+
+  return (
+    <aside className="sidebar">
+      <div className="brand">
+        <div className="brand-mark" aria-hidden="true" />
+        <div><strong>HMS</strong><span>Hospital management</span></div>
+      </div>
+      <nav aria-label="Main">
+        {NAV.map((g) => {
+          const items = g.items.filter(allowed);
+          if (!items.length) return null;
+          return (
+            <div className="nav-group" key={g.group}>
+              <p>{g.group}</p>
+              {items.map((i) => (
+                <NavLink key={i.to} to={i.to} end={i.end} className={({ isActive }) => "nav-link" + (isActive ? " active" : "")}>
+                  <Icon name={ICONS[i.to] || "dashboard"} />
+                  <span>{i.label}</span>
+                </NavLink>
+              ))}
+            </div>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
+
+=== frontend/src/components/layout/Navbar.jsx
+import { Link, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Icon from "../common/Icon.jsx";
+
+export default function Navbar() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const signOut = async () => { await logout(); navigate("/login"); };
+  const today = new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+
+  return (
+    <header className="topbar">
+      <span className="topbar-date">{today}</span>
+      <div className="topbar-right">
+        <div className="who">
+          <span className="avatar" aria-hidden="true">{user.username.charAt(0).toUpperCase()}</span>
+          <div><strong>{user.username}</strong><small>{user.role}</small></div>
+        </div>
+        <Link className="icon-link" to="/change-password" title="Change password" aria-label="Change password"><Icon name="key" /></Link>
+        <button type="button" className="icon-link" onClick={signOut} title="Log out" aria-label="Log out"><Icon name="logout" /></button>
+      </div>
+    </header>
+  );
+}
+
+=== frontend/src/components/dashboard/StatCard.jsx
+import Icon from "../common/Icon.jsx";
+
+// tone: teal (default), saffron, ok, info, danger
+export default function StatCard({ value, label, tone = "teal", icon = "chart" }) {
+  return (
+    <div className={`stat tone-${tone || "teal"}`}>
+      <span className="stat-icon"><Icon name={icon} size={20} /></span>
+      <div><b>{value}</b><span>{label}</span></div>
+    </div>
+  );
+}
+
+=== frontend/src/components/dashboard/RevenueChart.jsx
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { formatCurrency } from "../../utils/formatCurrency.js";
+
+export default function RevenueChart({ data = [] }) {
+  const rows = data.map((d) => ({ ...d, label: d.day.slice(5) }));
+  return (
+    <div style={{ width: "100%", height: 250 }}>
+      <ResponsiveContainer>
+        <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e1ebed" />
+          <XAxis dataKey="label" tick={{ fontSize: 12, fill: "#587078" }} axisLine={false} tickLine={false} />
+          <YAxis tick={{ fontSize: 12, fill: "#587078" }} width={56} axisLine={false} tickLine={false} />
+          <Tooltip cursor={{ fill: "#eef5f6" }} formatter={(v) => formatCurrency(v)} labelFormatter={(l) => `Date: ${l}`} />
+          <Bar dataKey="total" name="Collected" fill="#0e7f8a" radius={[6, 6, 0, 0]} />
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+=== frontend/src/pages/dashboard/DashboardPage.jsx
+import { Link } from "react-router-dom";
+import Loader from "../../components/common/Loader.jsx";
+import Table from "../../components/common/Table.jsx";
+import StatusBadge from "../../components/common/StatusBadge.jsx";
+import Icon from "../../components/common/Icon.jsx";
+import StatCard from "../../components/dashboard/StatCard.jsx";
+import RevenueChart from "../../components/dashboard/RevenueChart.jsx";
+import useFetch from "../../hooks/useFetch.js";
+import useAuth from "../../hooks/useAuth.js";
+import * as reportService from "../../services/reportService.js";
+import { formatCurrency } from "../../utils/formatCurrency.js";
+import { ACCESS, ROLES } from "../../utils/constants.js";
+
+const greeting = () => {
+  const h = new Date().getHours();
+  return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+};
+
+export default function DashboardPage() {
+  const { user, hasRole } = useAuth();
+  const { data: d, loading, error } = useFetch(() => reportService.dashboard(), []);
+
+  if (loading) return <Loader />;
+  if (error) return <div className="alert-box">{error}</div>;
+
+  const a = d.pharmacy_alerts;
+  const alertTotal = a.low_stock + a.expiring_soon + a.expired;
+
+  // things that need someone's action today, shown only to the roles that can act on them
+  const attention = [];
+  if (d.new_patient_messages > 0 && hasRole(ACCESS.messages))
+    attention.push({ icon: "chat", tone: "info", text: `${d.new_patient_messages} patient message(s) waiting for a reply`, to: "/messages", cta: "Reply" });
+  if (alertTotal > 0 && hasRole(ACCESS.alerts))
+    attention.push({ icon: "alert", tone: "danger", text: `Pharmacy: ${a.expired} expired, ${a.expiring_soon} expiring soon, ${a.low_stock} low on stock`, to: "/pharmacy/alerts", cta: "Review" });
+  if (d.outstanding_balance > 0 && hasRole(ACCESS.billing))
+    attention.push({ icon: "wallet", tone: "saffron", text: `${formatCurrency(d.outstanding_balance)} unpaid on open invoices`, to: "/billing", cta: "Open invoices" });
+
+  const canBook = hasRole(ROLES.RECEPTIONIST);
+  const parts = [d.todays_appointments === 0 ? "No appointments are booked for today" : `${d.todays_appointments} appointment(s) today`];
+  if (d.admitted_now > 0) parts.push(`${d.admitted_now} patient(s) in the wards`);
+  const summary = parts.join(", ") + ".";
+
+  return (
+    <>
+      <section className="hero">
+        <h1>{greeting()}, {user.username}</h1>
+        <p>{summary}</p>
+        <div className="hero-actions">
+          {canBook && <Link className="btn btn-light" to="/appointments/new"><Icon name="calendar" /> Book appointment</Link>}
+          {canBook && <Link className="btn btn-glass" to="/patients/new"><Icon name="plus" /> Register patient</Link>}
+          {!canBook && hasRole(ACCESS.patients) && <Link className="btn btn-light" to="/patients"><Icon name="patients" /> Find a patient</Link>}
+        </div>
+        <svg className="hero-ecg" viewBox="0 0 600 120" aria-hidden="true">
+          <path d="M0 70 H190 L212 70 L230 24 L254 104 L274 70 H360 L378 70 L394 48 L410 86 L428 70 H600" />
+        </svg>
+      </section>
+
+      {attention.length > 0 && (
+        <div className="attention">
+          {attention.map((x) => (
+            <div key={x.to} className={`attn tone-${x.tone}`}>
+              <Icon name={x.icon} size={20} />
+              <span>{x.text}</span>
+              <Link className="btn btn-secondary btn-sm" to={x.to}>{x.cta}</Link>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="stats">
+        <StatCard icon="calendar" value={d.todays_appointments} label="Appointments today" />
+        <StatCard icon="globe" tone="info" value={d.online_bookings_today} label="Booked online today" />
+        <StatCard icon="bed" tone="ok" value={d.admitted_now} label="Inpatients now" />
+        <StatCard icon="flask" tone="saffron" value={d.pending_lab_requests} label="Open lab requests" />
+      </div>
+      <div className="stats">
+        <StatCard icon="wallet" tone="ok" value={formatCurrency(d.revenue_today)} label="Collected today" />
+        <StatCard icon="chart" value={formatCurrency(d.revenue_month)} label="Collected this month" />
+        <StatCard icon="invoice" tone={d.outstanding_balance > 0 ? "saffron" : "teal"} value={formatCurrency(d.outstanding_balance)} label="Unpaid balance" />
+        <StatCard icon="patients" tone="info" value={d.total_patients} label="Registered patients" />
+      </div>
+
+      <div className="grid-2" style={{ marginTop: 18 }}>
+        <section className="card">
+          <div className="card-head"><h2>Collected, last 7 days</h2></div>
+          <RevenueChart data={d.revenue_last_7_days} />
+        </section>
+        <section className="card">
+          <div className="card-head">
+            <h2>Today's appointments</h2>
+            {hasRole(ACCESS.appointments) && <Link to="/appointments">View all</Link>}
+          </div>
+          <Table
+            columns={[
+              { header: "Time", key: "appointment_time", width: 70 },
+              { header: "Patient", key: "patient_name" },
+              { header: "Doctor", key: "doctor_name" },
+              { header: "Status", render: (r) => <StatusBadge status={r.status} /> },
+            ]}
+            rows={d.todays_appointment_list}
+            empty="No appointments today"
+          />
+        </section>
+      </div>
+    </>
+  );
+}
+
+=== frontend/src/pages/auth/LoginPage.jsx
+import { useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Button from "../../components/common/Button.jsx";
+import Icon from "../../components/common/Icon.jsx";
+import { getErrorMessage } from "../../services/api.js";
+
+export default function LoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ username: "", password: "" });
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to="/" replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.username.trim() || !form.password) return setError("Enter your username and password");
+    setBusy(true);
+    setError("");
+    try {
+      await login(form.username.trim(), form.password);
+      navigate(location.state?.from?.pathname || "/", { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="auth-split">
+      <section className="auth-art">
+        <div className="brand-lockup"><span className="brand-mark" aria-hidden="true" /><strong>HMS</strong></div>
+        <div className="auth-copy">
+          <h1>One record, from front desk to pharmacy.</h1>
+          <p>Registration, appointments, wards, laboratory, pharmacy and billing all work from the same patient file.</p>
+          <ul className="auth-points">
+            <li><span className="dot"><Icon name="patients" size={20} /></span><span>Register patients and book visits in seconds</span></li>
+            <li><span className="dot"><Icon name="record" size={20} /></span><span>Doctors, lab and pharmacy see the same record</span></li>
+            <li><span className="dot"><Icon name="invoice" size={20} /></span><span>Invoices are built from what was actually done</span></li>
+          </ul>
+        </div>
+        <svg className="ecg" viewBox="0 0 1000 200" aria-hidden="true">
+          <path pathLength="1" d="M0 110 H260 L290 110 L315 40 L350 170 L380 110 H520 L545 110 L570 75 L595 135 L620 110 H1000" />
+        </svg>
+        <small>Hospital Management System</small>
+      </section>
+
+      <section className="auth-form-side">
+        <form className="auth-form" onSubmit={submit} noValidate>
+          <div>
+            <h2>Welcome back</h2>
+            <p className="muted">Staff sign in. Use the account your administrator created for you.</p>
+          </div>
+          {error && <div className="alert-box" role="alert" style={{ marginBottom: 0 }}>{error}</div>}
+          <label className="field">
+            <span>Username</span>
+            <div className="input-wrap">
+              <Icon name="user" />
+              <input className="input" autoFocus autoComplete="username" value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} />
+            </div>
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <div className="input-wrap has-toggle">
+              <Icon name="lock" />
+              <input className="input" type={show ? "text" : "password"} autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>
+                <Icon name={show ? "eyeOff" : "eye"} />
+              </button>
+            </div>
+          </label>
+          <Button type="submit" className="btn-block" loading={busy}>Sign in</Button>
+          <p className="auth-alt">Are you a patient? <Link to="/portal/login">Open the patient portal</Link></p>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+=== frontend/src/pages/portal/PortalLoginPage.jsx
+import { useState } from "react";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Button from "../../components/common/Button.jsx";
+import Icon from "../../components/common/Icon.jsx";
+import { getErrorMessage } from "../../services/api.js";
+
+export default function PortalLoginPage() {
+  const { user, login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [form, setForm] = useState({ email: location.state?.email || "", password: "" });
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Navigate to={user.role === "Patient" ? "/portal" : "/"} replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!form.email.trim() || !form.password) return setError("Enter your email and password");
+    setBusy(true);
+    setError("");
+    try {
+      await login(form.email.trim(), form.password, true);
+      navigate(location.state?.from?.pathname || "/portal", { replace: true });
+    } catch (err) { setError(getErrorMessage(err)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="auth-split">
+      <section className="auth-art patient">
+        <div className="brand-lockup"><span className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <div className="auth-copy">
+          <h1>Your visits, results and bills in one place.</h1>
+          <p>Book a doctor, check your lab results and ask the hospital a question without a phone call.</p>
+          <ul className="auth-points">
+            <li><span className="dot"><Icon name="calendar" size={20} /></span><span>Pick a doctor and a free time</span></li>
+            <li><span className="dot"><Icon name="record" size={20} /></span><span>See your records, medicines and lab results</span></li>
+            <li><span className="dot"><Icon name="chat" size={20} /></span><span>Message the hospital and read the reply here</span></li>
+          </ul>
+        </div>
+        <svg className="ecg" viewBox="0 0 1000 200" aria-hidden="true">
+          <path pathLength="1" d="M0 110 H260 L290 110 L315 40 L350 170 L380 110 H520 L545 110 L570 75 L595 135 L620 110 H1000" />
+        </svg>
+        <small>Hospital Management System</small>
+      </section>
+
+      <section className="auth-form-side">
+        <form className="auth-form" onSubmit={submit} noValidate>
+          <div>
+            <h2>Sign in</h2>
+            <p className="muted">Use the email and password you registered with.</p>
+          </div>
+          {location.state?.registered && <div className="ok-box" role="status">Account created. Please sign in.</div>}
+          {error && <div className="alert-box" role="alert" style={{ marginBottom: 0 }}>{error}</div>}
+          <label className="field">
+            <span>Email</span>
+            <div className="input-wrap">
+              <Icon name="mail" />
+              <input className="input" type="email" autoFocus autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            </div>
+          </label>
+          <label className="field">
+            <span>Password</span>
+            <div className="input-wrap has-toggle">
+              <Icon name="lock" />
+              <input className="input" type={show ? "text" : "password"} autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
+              <button type="button" className="pw-toggle" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"}>
+                <Icon name={show ? "eyeOff" : "eye"} />
+              </button>
+            </div>
+          </label>
+          <Button type="submit" className="btn-block" loading={busy}>Sign in</Button>
+          <p className="auth-alt">New here? <Link to="/portal/register">Create a patient account</Link></p>
+          <p className="auth-alt">Hospital staff? <Link to="/login">Use the staff sign in</Link></p>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+=== frontend/src/pages/portal/PortalRegisterPage.jsx
+import { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
+import useAuth from "../../hooks/useAuth.js";
+import Button from "../../components/common/Button.jsx";
+import FormField from "../../components/common/FormField.jsx";
+import Icon from "../../components/common/Icon.jsx";
+import * as portalService from "../../services/portalService.js";
+import { getErrorMessage } from "../../services/api.js";
+import { toISODate } from "../../utils/formatDate.js";
+
+const EMPTY = { full_name: "", date_of_birth: "", gender: "", phone: "", nic: "", email: "", address: "", password: "", confirm: "" };
+
+export default function PortalRegisterPage() {
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [v, setV] = useState(EMPTY);
+  const [errors, setErrors] = useState({});
+  const [serverError, setServerError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (k) => (e) => setV({ ...v, [k]: e.target.value });
+
+  if (user) return <Navigate to={user.role === "Patient" ? "/portal" : "/"} replace />;
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const err = {};
+    if (v.full_name.trim().length < 2) err.full_name = "Enter your full name";
+    if (!v.date_of_birth) err.date_of_birth = "Enter your date of birth";
+    else if (v.date_of_birth > toISODate()) err.date_of_birth = "Date of birth cannot be in the future";
+    if (!/^[0-9+\-\s]{7,20}$/.test(v.phone)) err.phone = "Enter a valid phone number";
+    if (!/^\S+@\S+\.\S+$/.test(v.email)) err.email = "Enter a valid email";
+    if (v.password.length < 8 || !/[A-Z]/.test(v.password) || !/\d/.test(v.password)) err.password = "8+ characters, one uppercase letter and one number";
+    if (v.password !== v.confirm) err.confirm = "Passwords do not match";
+    setErrors(err);
+    if (Object.keys(err).length) return;
+    setBusy(true);
+    setServerError("");
+    try {
+      const { confirm, ...body } = v;
+      await portalService.register(body);
+      navigate("/portal/login", { state: { registered: true, email: v.email.trim().toLowerCase() } });
+    } catch (e2) { setServerError(getErrorMessage(e2)); } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="auth-split">
+      <section className="auth-art patient">
+        <div className="brand-lockup"><span className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <div className="auth-copy">
+          <h1>Create your account in a minute.</h1>
+          <p>The hospital keeps your details on file, so your next visit starts faster.</p>
+          <ul className="auth-points">
+            <li><span className="dot"><Icon name="calendar" size={20} /></span><span>Book appointments online</span></li>
+            <li><span className="dot"><Icon name="shield" size={20} /></span><span>Only you can see your records and bills</span></li>
+            <li><span className="dot"><Icon name="chat" size={20} /></span><span>Ask the hospital questions any time</span></li>
+          </ul>
+        </div>
+        <svg className="ecg" viewBox="0 0 1000 200" aria-hidden="true">
+          <path pathLength="1" d="M0 110 H260 L290 110 L315 40 L350 170 L380 110 H520 L545 110 L570 75 L595 135 L620 110 H1000" />
+        </svg>
+        <small>Hospital Management System</small>
+      </section>
+
+      <section className="auth-form-side">
+        <form className="auth-form wide" onSubmit={submit} noValidate>
+          <div>
+            <h2>Create your patient account</h2>
+            <p className="muted">You will sign in with your email address.</p>
+          </div>
+          {serverError && <div className="alert-box" role="alert" style={{ marginBottom: 0 }}>{serverError}</div>}
+          <div className="form-grid">
+            <FormField label="Full name" required error={errors.full_name} className="full"><input className="input" value={v.full_name} onChange={set("full_name")} /></FormField>
+            <FormField label="Date of birth" required error={errors.date_of_birth}><input className="input" type="date" max={toISODate()} value={v.date_of_birth} onChange={set("date_of_birth")} /></FormField>
+            <FormField label="Gender">
+              <select value={v.gender} onChange={set("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+            </FormField>
+            <FormField label="Phone" required error={errors.phone}><input className="input" value={v.phone} onChange={set("phone")} /></FormField>
+            <FormField label="NIC (optional)"><input className="input" value={v.nic} onChange={set("nic")} /></FormField>
+            <FormField label="Email" required error={errors.email} className="full"><input className="input" type="email" autoComplete="username" value={v.email} onChange={set("email")} /></FormField>
+            <FormField label="Address" className="full"><textarea value={v.address} onChange={set("address")} /></FormField>
+            <FormField label="Password" required error={errors.password}><input className="input" type="password" autoComplete="new-password" value={v.password} onChange={set("password")} /></FormField>
+            <FormField label="Confirm password" required error={errors.confirm}><input className="input" type="password" autoComplete="new-password" value={v.confirm} onChange={set("confirm")} /></FormField>
+          </div>
+          <Button type="submit" className="btn-block" loading={busy}>Create account</Button>
+          <p className="auth-alt">Already registered? <Link to="/portal/login">Sign in</Link></p>
+        </form>
+      </section>
+    </div>
+  );
+}

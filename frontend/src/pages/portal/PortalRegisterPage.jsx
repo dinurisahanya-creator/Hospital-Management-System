@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from "react-router-dom";
 import useAuth from "../../hooks/useAuth.js";
 import Button from "../../components/common/Button.jsx";
 import FormField from "../../components/common/FormField.jsx";
+import Icon from "../../components/common/Icon.jsx";
 import * as portalService from "../../services/portalService.js";
 import { getErrorMessage } from "../../services/api.js";
 import { toISODate } from "../../utils/formatDate.js";
@@ -42,27 +43,48 @@ export default function PortalRegisterPage() {
   };
 
   return (
-    <div className="portal-auth">
-      <form className="portal-card wide" onSubmit={submit} noValidate>
-        <div className="portal-brand"><div className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
-        <h1>Create your patient account</h1>
-        {serverError && <div className="alert-box" role="alert">{serverError}</div>}
-        <div className="form-grid">
-          <FormField label="Full name" required error={errors.full_name} className="full"><input className="input" value={v.full_name} onChange={set("full_name")} /></FormField>
-          <FormField label="Date of birth" required error={errors.date_of_birth}><input className="input" type="date" max={toISODate()} value={v.date_of_birth} onChange={set("date_of_birth")} /></FormField>
-          <FormField label="Gender">
-            <select value={v.gender} onChange={set("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
-          </FormField>
-          <FormField label="Phone" required error={errors.phone}><input className="input" value={v.phone} onChange={set("phone")} /></FormField>
-          <FormField label="NIC (optional)"><input className="input" value={v.nic} onChange={set("nic")} /></FormField>
-          <FormField label="Email (you will sign in with this)" required error={errors.email} className="full"><input className="input" type="email" autoComplete="username" value={v.email} onChange={set("email")} /></FormField>
-          <FormField label="Address" className="full"><textarea value={v.address} onChange={set("address")} /></FormField>
-          <FormField label="Password" required error={errors.password}><input className="input" type="password" autoComplete="new-password" value={v.password} onChange={set("password")} /></FormField>
-          <FormField label="Confirm password" required error={errors.confirm}><input className="input" type="password" autoComplete="new-password" value={v.confirm} onChange={set("confirm")} /></FormField>
+    <div className="auth-split">
+      <section className="auth-art patient">
+        <div className="brand-lockup"><span className="brand-mark" aria-hidden="true" /><strong>HMS Patient Portal</strong></div>
+        <div className="auth-copy">
+          <h1>Create your account in a minute.</h1>
+          <p>The hospital keeps your details on file, so your next visit starts faster.</p>
+          <ul className="auth-points">
+            <li><span className="dot"><Icon name="calendar" size={20} /></span><span>Book appointments online</span></li>
+            <li><span className="dot"><Icon name="shield" size={20} /></span><span>Only you can see your records and bills</span></li>
+            <li><span className="dot"><Icon name="chat" size={20} /></span><span>Ask the hospital questions any time</span></li>
+          </ul>
         </div>
-        <Button type="submit" loading={busy}>Create account</Button>
-        <p style={{ margin: 0 }}>Already registered? <Link to="/portal/login">Sign in</Link></p>
-      </form>
+        <svg className="ecg" viewBox="0 0 1000 200" aria-hidden="true">
+          <path pathLength="1" d="M0 110 H260 L290 110 L315 40 L350 170 L380 110 H520 L545 110 L570 75 L595 135 L620 110 H1000" />
+        </svg>
+        <small>Hospital Management System</small>
+      </section>
+
+      <section className="auth-form-side">
+        <form className="auth-form wide" onSubmit={submit} noValidate>
+          <div>
+            <h2>Create your patient account</h2>
+            <p className="muted">You will sign in with your email address.</p>
+          </div>
+          {serverError && <div className="alert-box" role="alert" style={{ marginBottom: 0 }}>{serverError}</div>}
+          <div className="form-grid">
+            <FormField label="Full name" required error={errors.full_name} className="full"><input className="input" value={v.full_name} onChange={set("full_name")} /></FormField>
+            <FormField label="Date of birth" required error={errors.date_of_birth}><input className="input" type="date" max={toISODate()} value={v.date_of_birth} onChange={set("date_of_birth")} /></FormField>
+            <FormField label="Gender">
+              <select value={v.gender} onChange={set("gender")}><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+            </FormField>
+            <FormField label="Phone" required error={errors.phone}><input className="input" value={v.phone} onChange={set("phone")} /></FormField>
+            <FormField label="NIC (optional)"><input className="input" value={v.nic} onChange={set("nic")} /></FormField>
+            <FormField label="Email" required error={errors.email} className="full"><input className="input" type="email" autoComplete="username" value={v.email} onChange={set("email")} /></FormField>
+            <FormField label="Address" className="full"><textarea value={v.address} onChange={set("address")} /></FormField>
+            <FormField label="Password" required error={errors.password}><input className="input" type="password" autoComplete="new-password" value={v.password} onChange={set("password")} /></FormField>
+            <FormField label="Confirm password" required error={errors.confirm}><input className="input" type="password" autoComplete="new-password" value={v.confirm} onChange={set("confirm")} /></FormField>
+          </div>
+          <Button type="submit" className="btn-block" loading={busy}>Create account</Button>
+          <p className="auth-alt">Already registered? <Link to="/portal/login">Sign in</Link></p>
+        </form>
+      </section>
     </div>
   );
 }
